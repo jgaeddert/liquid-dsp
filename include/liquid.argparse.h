@@ -52,8 +52,12 @@
 extern "C" {
 #endif // __cplusplus
 
-// the maximum number of arguments allowed
-#define LIQUID_ARGPARSE_MAX_ARGS (64)
+// The maximum number of arguments allowed. Trying to create an argument
+// list that exceeds this size will result in a run-time error.
+// You may define a different limit prior to including this header file.
+#ifndef LIQUID_ARGPARSE_MAX_ARGS
+#  define LIQUID_ARGPARSE_MAX_ARGS (64)
+#endif
 
 // common headers
 #include <inttypes.h>
