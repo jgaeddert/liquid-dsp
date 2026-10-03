@@ -252,17 +252,17 @@ int liquid_benchmark_registry_print_status(liquid_benchmark_registry _q)
 // print summary of benchmark run
 int liquid_benchmark_registry_print_summary(liquid_benchmark_registry _q)
 {
-    float runtime = liquid_timer_toc(_q->timer);
-
     // accumulate per-benchmark extime into total benchmark time, and count
     // how many benchmarks actually ran (vs skipped/not-run)
-    float total_extime = 0.0f;
+    float        runtime_total   = 0.0f;
+    float        runtime_execute = 0.0f;
     unsigned int num_run = 0;
     unsigned int num_notrun = 0;
     unsigned int i;
     for (i=0; i<_q->num_benchmarks; i++) {
         if (_q->benchmarks[i]->status == LIQUID_BENCHMARK_DONE) {
-            total_extime += _q->benchmarks[i]->runtime_execute;
+            runtime_total   += _q->benchmarks[i]->runtime_total;
+            runtime_execute += _q->benchmarks[i]->runtime_execute;
             num_run++;
         } else if (_q->benchmarks[i]->status == LIQUID_BENCHMARK_NOTRUN) {
             num_notrun++;
@@ -270,14 +270,14 @@ int liquid_benchmark_registry_print_summary(liquid_benchmark_registry _q)
     }
 
     // efficiency: fraction of wall-clock time spent running benchmarks
-    float efficiency = (runtime > 0.0f) ? total_extime / runtime : 0.0f;
+    float efficiency = (runtime_total > 0.0f) ? runtime_execute / runtime_total : 0.0f;
 
     liquid_log_info("=========== benchmark summary ===========");
     liquid_log_info("benchmarks: %u / %u / %u (run / not-run / total)",
         num_run, num_notrun, _q->num_benchmarks);
-    liquid_log_info("runtime:    %.3f s", runtime);
-    liquid_log_info("bench time: %.3f s", total_extime);
-    liquid_log_info("efficiency: %.1f%%", efficiency * 100.0f);
+    liquid_log_info("runtime execute: %.3f s", runtime_execute);
+    liquid_log_info("runtime total  : %.3f s", runtime_total);
+    liquid_log_info("efficiency     : %.1f%%", efficiency * 100.0f);
     return LIQUID_OK;
 }
 
