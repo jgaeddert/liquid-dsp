@@ -87,7 +87,7 @@ float estimate_cpu_clock(float _target_runtime)
     // run NULL benchmark
     liquid_benchmark_execute(&null_s,1,_target_runtime);
     unsigned long int num_trials = null_s.num_trials;
-    float             runtime    = null_s.extime;
+    float             runtime    = null_s.runtime_execute;
 
     // estimate cpu clock frequency
     // TODO: adjust this based on runtime cpu info?

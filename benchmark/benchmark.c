@@ -46,7 +46,7 @@ int liquid_benchmark_print_status(liquid_benchmark _q)
     }
 
     float trials_format = (float)(_q->num_trials);  char tu = liquid_convert_units(&trials_format);
-    float extime_format = _q->extime;               char eu = liquid_convert_units(&extime_format);
+    float extime_format = _q->runtime_execute;      char eu = liquid_convert_units(&extime_format);
     float rate_format   = _q->rate;                 char ru = liquid_convert_units(&rate_format);
 
     liquid_log_info("%-30s: %6.2f %c trials / %6.2f %cs (%6.2f %c t/s)",
@@ -57,7 +57,7 @@ int liquid_benchmark_print_status(liquid_benchmark _q)
     return LIQUID_OK;
 }
 
-// execute benchmark: repeatedly run with growing iteration count until extime
+// execute benchmark: repeatedly run with growing iteration count until execution time
 // meets the target time, then compute throughput and processor efficiency
 int liquid_benchmark_execute(liquid_benchmark  _q,
                              unsigned long int _num_trials,
@@ -65,31 +65,44 @@ int liquid_benchmark_execute(liquid_benchmark  _q,
 {
     _q->status = LIQUID_BENCHMARK_ACTIVE;
 
+    // create a timer to track the total time spent running this benchmark
+    liquid_timer timer_total = liquid_timer_create(LIQUID_TIMER_RUSAGE);
+
     unsigned int num_attempts = 0;
-    float runtime = 0.0f;
+    float runtime_trial   = 0.0f;   // runtime of the trial including startup time
+    float runtime_execute = 0.0f;   // runtime of just the execution method
     for (num_attempts=1; num_attempts<30; num_attempts++)
     {
-        runtime = _q->func(_num_trials);
-        liquid_log_debug("%s : runtime=%.6f s, trials=%lu", _q->name, runtime, _num_trials);
+        // create a timer to measure runtime of the trial
+        liquid_timer timer_trial = liquid_timer_create(LIQUID_TIMER_RUSAGE);
+
+        // measure execution time
+        runtime_execute = _q->func(_num_trials);
+
+        // measure the trial runtime
+        runtime_trial = liquid_toc(timer_trial);
+
+        liquid_log_debug("%s : runtime trial=%.6f s, runtime execute=%.6f, overhead=%6.2f %%, trials=%lu",
+            _q->name, runtime_trial, runtime_execute, 100.*(runtime_trial-runtime_execute)/runtime_trial, _num_trials);
 
         // negative runtime signals the benchmark cannot run (e.g. missing
         // dependency); mark as not-run
-        if (runtime < 0.0f) {
+        if (runtime_execute < 0.0f) {
             _q->status = LIQUID_BENCHMARK_NOTRUN;
             //liquid_log_warn("benchmark '%s' could not run", _q->name);
             return LIQUID_OK;
         }
 
-        if (runtime > _target_runtime)
+        if (runtime_execute > _target_runtime)
             break;
 
         // adjust iteration count and retry
-        if (runtime <= 0)
+        if (runtime_execute <= 0) // not enough trials to register any time
             _num_trials *= 32;
-        else if (_target_runtime / runtime > 256)
+        else if (_target_runtime / runtime_execute > 256) // sufficiently far away; take a large step
             _num_trials *= 256;
-        else
-            _num_trials *= 1.2 * _target_runtime / runtime;
+        else // reasonably close to interpolate target number of trials
+            _num_trials *= 1.2 * _target_runtime / runtime_execute;
     }
     if (num_attempts >= 30) {
         _q->status = LIQUID_BENCHMARK_DONE;
@@ -97,9 +110,11 @@ int liquid_benchmark_execute(liquid_benchmark  _q,
             _q->name, num_attempts);
     }
 
-    _q->extime           = runtime;
+    _q->runtime_total    = liquid_toc(timer_total);
+    _q->runtime_trial    = runtime_trial;
+    _q->runtime_execute  = runtime_execute;
     _q->num_trials       = _num_trials;
-    _q->rate             = (float)(_q->num_trials) / _q->extime;
+    _q->rate             = (float)(_q->num_trials) / _q->runtime_execute;
     _q->cycles_per_trial = 0; // TODO: bench_cpu_clock / _q->rate;
     _q->status           = LIQUID_BENCHMARK_DONE;
     return LIQUID_OK;
@@ -247,7 +262,7 @@ int liquid_benchmark_registry_print_summary(liquid_benchmark_registry _q)
     unsigned int i;
     for (i=0; i<_q->num_benchmarks; i++) {
         if (_q->benchmarks[i]->status == LIQUID_BENCHMARK_DONE) {
-            total_extime += _q->benchmarks[i]->extime;
+            total_extime += _q->benchmarks[i]->runtime_execute;
             num_run++;
         } else if (_q->benchmarks[i]->status == LIQUID_BENCHMARK_NOTRUN) {
             num_notrun++;
@@ -327,7 +342,7 @@ int liquid_benchmark_registry_json(liquid_benchmark_registry _q, FILE * _fid)
             "    {\"id\":%4u, \"trials\":%12lu, \"extime\":%12.4e, \"rate\":%12.4e, \"cycles_per_trial\":%12.4e, \"name\":\"%s\"}%s\n",
             i,
             b->num_trials,
-            b->extime,
+            b->runtime_execute,
             b->rate,
             b->cycles_per_trial,
             b->name,
