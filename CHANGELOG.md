@@ -13,6 +13,10 @@
   * filter
     - firfilt: removing unnecessary variable-length array
     - iirfilt: replacing element-by-element copy with memmove
+  * framing
+    - frame64: moving generator polynomial definition to global header, and
+      noting that the existing polynomial is flawed, but maintained for
+      backwards compatibility.
   * matrix
     - cleaning up manual element-by-element calls with memmove() and memset()
     - improved speed for multiplications by re-ordering operations

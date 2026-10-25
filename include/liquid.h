@@ -6057,6 +6057,15 @@ float qpilotsync_get_evm(qpilotsync _q);
 // frame length in samples
 #define LIQUID_FRAME64_LEN (1440)
 
+// frame preamble generator polynomial
+// NOTE: for backwards compatibility, this value is maintained; however this
+//       polynomial is not a maximum-length sequence and generates repetitions
+//       in the preamble which is less than ideal. A better polynomial would
+//       be 0x0060 which is of maximum length; however changing it here would
+//       break previous implementations. In the future, this object will most
+//       likely change its structure for better performance.
+#define LIQUID_FRAME64_GENPOLY (0x0089)
+
 // Static frame generator object with fixed header, payload, modulation,
 // forward error correction and data integrity check
 typedef struct framegen64_s * framegen64;
