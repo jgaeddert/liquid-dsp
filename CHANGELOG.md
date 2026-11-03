@@ -7,6 +7,7 @@
       metadata, description, and keywords; following autotest methodology
     - added more efficient progression of trials setting to meet target
       runtime
+    - xbenchmark: added '-o' option to write results to a JSON file
   * buffer
     - window: upading write() method to be substantially more efficient,
       using contiguous input blocks (up to 10 times faster)
