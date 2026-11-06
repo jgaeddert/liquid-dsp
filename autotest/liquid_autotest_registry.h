@@ -30,6 +30,8 @@ extern struct liquid_autotest_s window_copy_s;
 extern struct liquid_autotest_s cbufferf_s;
 extern struct liquid_autotest_s cbuffercf_s;
 extern struct liquid_autotest_s cbufferf_flow_s;
+extern struct liquid_autotest_s cbufferf_read_partial_wrap_s;
+extern struct liquid_autotest_s cbufferf_index_wrap_s;
 extern struct liquid_autotest_s cbufferf_config_s;
 extern struct liquid_autotest_s cbuffer_copy_s;
 // ./src/buffer/tests/wdelay_autotest.c
@@ -1537,6 +1539,8 @@ liquid_autotest liquid_autotest_registry[] =
     &cbufferf_s,
     &cbuffercf_s,
     &cbufferf_flow_s,
+    &cbufferf_read_partial_wrap_s,
+    &cbufferf_index_wrap_s,
     &cbufferf_config_s,
     &cbuffer_copy_s,
     &wdelayf_s,

@@ -290,7 +290,11 @@ LIQUID_AUTOTEST(cbufferf_flow,"test general cbuffer flow","buffer,cbuffer",0.1)
     // destroy object
     cbufferf_destroy(q);
 }
-LIQUID_AUTOTEST(cbufferf_read_partial_wrap,"read only requested elements across wrap","buffer,cbuffer",0.1)
+
+LIQUID_AUTOTEST(cbufferf_read_partial_wrap,
+    "read only requested elements across wrap",
+    "buffer,cbuffer",
+    0.1)
 {
     float input[10];
     float append[4] = {10, 11, 12, 13};
@@ -312,7 +316,11 @@ LIQUID_AUTOTEST(cbufferf_read_partial_wrap,"read only requested elements across 
     LIQUID_CHECK_ARRAY(r, expected, sizeof(expected));
     cbufferf_destroy(q);
 }
-LIQUID_AUTOTEST(cbufferf_index_wrap,"wrap single-sample circular-buffer indices","buffer,cbuffer",0.1)
+
+LIQUID_AUTOTEST(cbufferf_index_wrap,
+    "wrap single-sample circular-buffer indices",
+    "buffer,cbuffer",
+    0.1)
 {
     float input[5] = {0, 1, 2, 3, 4};
     float value;
