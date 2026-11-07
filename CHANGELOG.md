@@ -9,7 +9,7 @@
       runtime
     - xbenchmark: added '-o' option to write results to a JSON file
   * buffer
-    - window: upading write() method to be substantially more efficient,
+    - window: updading write() method to be substantially more efficient,
       using contiguous input blocks (up to 10 times faster)
     - cbuffer: fixed write index not wrapping in write() when the buffer
       is filled exactly to capacity, corrupting subsequent push() indices
