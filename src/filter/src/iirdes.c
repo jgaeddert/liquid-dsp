@@ -36,6 +36,64 @@
 
 #include "liquid.internal.h"
 
+// post-process cleanup used with liquid_cplxpair
+//
+// once pairs have been identified and ordered, this method
+// will clean up the result by ensuring the following:
+//  * pairs are perfect conjugates
+//  * pairs have negative imaginary component first
+//  * pairs are ordered by increasing real component
+//  * pure-real elements are ordered by increasing value
+//
+//  _p          :   pre-processed complex array [size: _n x 1]
+//  _n          :   array length
+//  _num_pairs  :   number of complex conjugate pairs
+int liquid_cplxpair_cleanup(float complex * _p,
+                            unsigned int    _n,
+                            unsigned int    _num_pairs)
+{
+    unsigned int i;
+    unsigned int j;
+    float complex tmp;
+
+    // ensure perfect conjugates, with negative imaginary
+    // element coming first
+    for (i=0; i<_num_pairs; i++) {
+        // ensure perfect conjugates
+        _p[2*i+0] = cimagf(_p[2*i]) < 0 ? _p[2*i] : conjf(_p[2*i]);
+        _p[2*i+1] = conjf(_p[2*i+0]);
+    }
+
+    // sort conjugate pairs
+    for (i=0; i<_num_pairs; i++) {
+        for (j=_num_pairs-1; j>i; j--) {
+            if ( crealf(_p[2*(j-1)]) > crealf(_p[2*j]) ) {
+                // swap pairs
+                tmp = _p[2*(j-1)+0];
+                _p[2*(j-1)+0] = _p[2*j+0];
+                _p[2*j    +0] = tmp;
+
+                tmp = _p[2*(j-1)+1];
+                _p[2*(j-1)+1] = _p[2*j+1];
+                _p[2*j    +1] = tmp;
+            }
+        }
+    }
+
+    // sort pure-real values
+    for (i=2*_num_pairs; i<_n; i++) {
+        for (j=_n-1; j>i; j--) {
+            if ( crealf(_p[j-1]) > crealf(_p[j]) ) {
+                // swap elements
+                tmp = _p[j-1];
+                _p[j-1] = _p[j];
+                _p[j  ] = tmp;
+            }
+        }
+    }
+    return LIQUID_OK;
+}
+
 // Sorts array _z of complex numbers into complex conjugate pairs to
 // within a tolerance. Conjugate pairs are ordered by increasing real
 // component with the negative imaginary element first. All pure-real
@@ -120,65 +178,6 @@ int liquid_cplxpair(float complex * _z,
     //    value
     return liquid_cplxpair_cleanup(_p, _n, num_pairs);
 }
-
-// post-process cleanup used with liquid_cplxpair
-//
-// once pairs have been identified and ordered, this method
-// will clean up the result by ensuring the following:
-//  * pairs are perfect conjugates
-//  * pairs have negative imaginary component first
-//  * pairs are ordered by increasing real component
-//  * pure-real elements are ordered by increasing value
-//
-//  _p          :   pre-processed complex array [size: _n x 1]
-//  _n          :   array length
-//  _num_pairs  :   number of complex conjugate pairs
-int liquid_cplxpair_cleanup(float complex * _p,
-                            unsigned int    _n,
-                            unsigned int    _num_pairs)
-{
-    unsigned int i;
-    unsigned int j;
-    float complex tmp;
-
-    // ensure perfect conjugates, with negative imaginary
-    // element coming first
-    for (i=0; i<_num_pairs; i++) {
-        // ensure perfect conjugates
-        _p[2*i+0] = cimagf(_p[2*i]) < 0 ? _p[2*i] : conjf(_p[2*i]);
-        _p[2*i+1] = conjf(_p[2*i+0]);
-    }
-
-    // sort conjugate pairs
-    for (i=0; i<_num_pairs; i++) {
-        for (j=_num_pairs-1; j>i; j--) {
-            if ( crealf(_p[2*(j-1)]) > crealf(_p[2*j]) ) {
-                // swap pairs
-                tmp = _p[2*(j-1)+0];
-                _p[2*(j-1)+0] = _p[2*j+0];
-                _p[2*j    +0] = tmp;
-
-                tmp = _p[2*(j-1)+1];
-                _p[2*(j-1)+1] = _p[2*j+1];
-                _p[2*j    +1] = tmp;
-            }
-        }
-    }
-
-    // sort pure-real values
-    for (i=2*_num_pairs; i<_n; i++) {
-        for (j=_n-1; j>i; j--) {
-            if ( crealf(_p[j-1]) > crealf(_p[j]) ) {
-                // swap elements
-                tmp = _p[j-1];
-                _p[j-1] = _p[j];
-                _p[j  ] = tmp;
-            }
-        }
-    }
-    return LIQUID_OK;
-}
-
 
 // 
 // new IIR design

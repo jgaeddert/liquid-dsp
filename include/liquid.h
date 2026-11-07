@@ -2979,6 +2979,29 @@ typedef enum {
     LIQUID_IIRDES_TF
 } liquid_iirdes_format;
 
+// Sorts array _z of complex numbers into complex conjugate pairs to
+// within a tolerance. Conjugate pairs are ordered by increasing real
+// component with the negative imaginary element first. All pure-real
+// elements are placed at the end of the array.
+//
+// Example:
+//      v:              liquid_cplxpair(v):
+//      10 + j*3        -3 - j*4
+//       5 + j*0         3 + j*4
+//      -3 + j*4        10 - j*3
+//      10 - j*3        10 + j*3
+//       3 + j*0         3 + j*0
+//      -3 + j*4         5 + j*0
+//
+//  _z      :   complex array (size _n)
+//  _n      :   number of elements in _z
+//  _tol    :   tolerance for finding complex pairs
+//  _p      :   resulting pairs, pure real values of _z at end
+int liquid_cplxpair(float complex * _z,
+                    unsigned int    _n,
+                    float           _tol,
+                    float complex * _p);
+
 // IIR filter design template
 //  _ftype      :   filter type (e.g. LIQUID_IIRDES_BUTTER)
 //  _btype      :   band type (e.g. LIQUID_IIRDES_BANDPASS)
