@@ -2997,10 +2997,10 @@ typedef enum {
 //  _n      :   number of elements in _z
 //  _tol    :   tolerance for finding complex pairs
 //  _p      :   resulting pairs, pure real values of _z at end
-int liquid_cplxpair(float complex * _z,
-                    unsigned int    _n,
-                    float           _tol,
-                    float complex * _p);
+int liquid_cplxpair(liquid_float_complex * _z,
+                    unsigned int           _n,
+                    float                  _tol,
+                    liquid_float_complex * _p);
 
 // IIR filter design template
 //  _ftype      :   filter type (e.g. LIQUID_IIRDES_BUTTER)
