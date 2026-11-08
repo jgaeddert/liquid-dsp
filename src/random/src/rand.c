@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007 - 2023 Joseph Gaeddert
+ * Copyright (c) 2007 - 2026 Joseph Gaeddert
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -20,15 +20,15 @@
  * THE SOFTWARE.
  */
 
-//
-// Uniform random number generator definitions
-//
+// uniform random number generator definitions
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "liquid.internal.h"
+#include "liquid.h"
+
+#define randf_inline() ((float) rand() / (float) RAND_MAX)
 
 // uniform random number generator
 float randf() {

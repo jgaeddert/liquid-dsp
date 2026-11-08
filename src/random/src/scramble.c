@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-#include "liquid.internal.h"
+#include "liquid.h"
 
 // data scrambler masks
 #define LIQUID_SCRAMBLE_MASK0   (0xb4)

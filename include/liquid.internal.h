@@ -1420,12 +1420,6 @@ LIQUID_SYNTH_DEFINE_INTERNAL_API(SYNTH_MANGLE_FLOAT,
 // MODULE : random
 //
 
-#define randf_inline() ((float) rand() / (float) RAND_MAX)
-
-float complex icrandnf();
-
-// generate x ~ Gamma(delta,1)
-float randgammaf_delta(float _delta);
 
 //
 // MODULE : sequence
