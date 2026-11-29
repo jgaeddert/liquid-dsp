@@ -1,6 +1,6 @@
 # Changelog
 
-## Latest
+## 1.8.4 - 2026-11-29
 
   * benchmark
     - refactored benchmark infrastructure to include benchmark-specific
