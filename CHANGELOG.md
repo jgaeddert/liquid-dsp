@@ -10,7 +10,11 @@
       excellent [pybind11](https://pybind11.readthedocs.io/en/stable/)
       package to simplify this process.
 
-## 1.8.4 - 2026-11-29
+## 1.8.4 - 2026-11-30
+
+Version 1.8.4 includes a refactored benchmark infrastructure to align with
+the autotest harness and improving performance across a number of objects
+including buffers, firfilt, iirfilt, and matrix operations.
 
   * benchmark
     - refactored benchmark infrastructure to include benchmark-specific
