@@ -23,7 +23,7 @@ int main(int argc, char*argv[])
     // define variables and parse command-line arguments
     liquid_argparse_init(__docstr__);
     liquid_argparse_add(char*, filename, "framesync64_performance_example.m", 'o', "output filename", NULL);
-    liquid_argparse_add(unsigned, nfft,  2400,  'n', "FFT size", NULL);
+    liquid_argparse_add(float,    SNRdB,        -3, 's', "Starting SNR", NULL);
     liquid_argparse_add(unsigned, min_errors,    5, 'e', "minimum number of errors to simulation", NULL);
     liquid_argparse_add(unsigned, min_trials,   80, 't', "minimum number of packet trials to simulate", NULL);
     liquid_argparse_add(unsigned, max_trials, 1000, 'T', "maximum number of packet trials to simulate", NULL);
@@ -36,7 +36,6 @@ int main(int argc, char*argv[])
 
     // create buffer for the frame samples
     float complex frame[LIQUID_FRAME64_LEN];
-    float SNRdB = -3.0f;
     float per_0 =-1.0f, per_1 = -1.0f;
     float snr_0 = 0.0f, snr_1 =  0.0f;
     FILE* fid = fopen(filename, "w");

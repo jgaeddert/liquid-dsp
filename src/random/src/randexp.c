@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007 - 2023 Joseph Gaeddert
+ * Copyright (c) 2007 - 2026 Joseph Gaeddert
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -20,15 +20,13 @@
  * THE SOFTWARE.
  */
 
-//
-// Exponential distribution
-//
+// exponential distribution
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "liquid.internal.h"
+#include "liquid.h"
 
 // Exponential
 float randexpf(float _lambda)

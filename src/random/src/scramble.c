@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007 - 2024 Joseph Gaeddert
+ * Copyright (c) 2007 - 2026 Joseph Gaeddert
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,7 +26,13 @@
 #include <stdlib.h>
 #include <math.h>
 
-#include "liquid.internal.h"
+#include "liquid.h"
+
+// data scrambler masks
+#define LIQUID_SCRAMBLE_MASK0   (0xb4)
+#define LIQUID_SCRAMBLE_MASK1   (0x6a)
+#define LIQUID_SCRAMBLE_MASK2   (0x8b)
+#define LIQUID_SCRAMBLE_MASK3   (0xc5)
 
 void scramble_data(unsigned char * _x,
                    unsigned int _n)

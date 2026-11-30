@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007 - 2023 Joseph Gaeddert
+ * Copyright (c) 2007 - 2026 Joseph Gaeddert
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -831,45 +831,6 @@ int liquid_firdes_farcsech_freqresponse(unsigned int _k,
 
 // iirdes : infinite impulse response filter design
 
-// Sorts array _z of complex numbers into complex conjugate pairs to
-// within a tolerance. Conjugate pairs are ordered by increasing real
-// component with the negative imaginary element first. All pure-real
-// elements are placed at the end of the array.
-//
-// Example:
-//      v:              liquid_cplxpair(v):
-//      10 + j*3        -3 - j*4
-//       5 + j*0         3 + j*4
-//      -3 + j*4        10 - j*3
-//      10 - j*3        10 + j*3
-//       3 + j*0         3 + j*0
-//      -3 + j*4         5 + j*0
-//
-//  _z      :   complex array (size _n)
-//  _n      :   number of elements in _z
-//  _tol    :   tolerance for finding complex pairs
-//  _p      :   resulting pairs, pure real values of _z at end
-int liquid_cplxpair(float complex * _z,
-                    unsigned int    _n,
-                    float           _tol,
-                    float complex * _p);
-
-// post-process cleanup used with liquid_cplxpair
-//
-// once pairs have been identified and ordered, this method
-// will clean up the result by ensuring the following:
-//  * pairs are perfect conjugates
-//  * pairs have negative imaginary component first
-//  * pairs are ordered by increasing real component
-//  * pure-real elements are ordered by increasing value
-//
-//  _p          :   pre-processed complex array, [size: _n x 1]
-//  _n          :   array length
-//  _num_pairs  :   number of complex conjugate pairs
-int liquid_cplxpair_cleanup(float complex * _p,
-                            unsigned int    _n,
-                            unsigned int    _num_pairs);
-
 // Jacobian elliptic functions (src/filter/src/ellip.c)
 
 // Landen transformation (_n iterations)
@@ -1459,18 +1420,6 @@ LIQUID_SYNTH_DEFINE_INTERNAL_API(SYNTH_MANGLE_FLOAT,
 // MODULE : random
 //
 
-#define randf_inline() ((float) rand() / (float) RAND_MAX)
-
-float complex icrandnf();
-
-// generate x ~ Gamma(delta,1)
-float randgammaf_delta(float _delta);
-
-// data scrambler masks
-#define LIQUID_SCRAMBLE_MASK0   (0xb4)
-#define LIQUID_SCRAMBLE_MASK1   (0x6a)
-#define LIQUID_SCRAMBLE_MASK2   (0x8b)
-#define LIQUID_SCRAMBLE_MASK3   (0xc5)
 
 //
 // MODULE : sequence

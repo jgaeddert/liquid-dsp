@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007 - 2020 Joseph Gaeddert
+ * Copyright (c) 2007 - 2026 Joseph Gaeddert
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -20,15 +20,16 @@
  * THE SOFTWARE.
  */
 
-//
-// Gamma distribution
-//
+// gamma distribution
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "liquid.internal.h"
+#include "liquid.h"
+
+// generate x ~ Gamma(delta,1)
+float randgammaf_delta(float _delta);
 
 float randgammaf(float _alpha,
                  float _beta)
@@ -62,7 +63,7 @@ float randgammaf(float _alpha,
     return _beta * (x_delta + x_n);
 }
 
-// Gamma distribution cumulative distribution function
+// Gamma probability distribution function
 //          x^(a-1) exp{-x/b)
 //  f(x) = -------------------
 //            Gamma(a) b^a
@@ -95,7 +96,7 @@ float randgammaf_pdf(float _x,
     return (t0*t1)/(t2*t3);
 }
 
-// Gamma distribution cumulative distribution function
+// Gamma cumulative distribution function
 //  F(x) = gamma(a,x/b) / Gamma(a)
 //  where
 //      a = alpha,  alpha > 0

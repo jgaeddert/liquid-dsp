@@ -2,17 +2,34 @@
 
 ## Latest
 
+  * build
+    - adding C++ wrappers as installable header files, allowing for (most)
+      objects to called directly within C++, taking full advantage of RAIA
+      constructs.
+    - adding python bindings natively with source, taking advantage of the
+      excellent [pybind11](https://pybind11.readthedocs.io/en/stable/)
+      package to simplify this process.
+
+## 1.8.4 - 2026-11-29
+
   * benchmark
     - refactored benchmark infrastructure to include benchmark-specific
       metadata, description, and keywords; following autotest methodology
     - added more efficient progression of trials setting to meet target
       runtime
+    - xbenchmark: added '-o' option to write results to a JSON file
   * buffer
-    - window: upading write() method to be substantially more efficient,
+    - window: updading write() method to be substantially more efficient,
       using contiguous input blocks (up to 10 times faster)
+    - cbuffer: fixed write index not wrapping in write() when the buffer
+      is filled exactly to capacity, corrupting subsequent push() indices
   * filter
     - firfilt: removing unnecessary variable-length array
     - iirfilt: replacing element-by-element copy with memmove
+  * framing
+    - frame64: moving generator polynomial definition to global header, and
+      noting that the existing polynomial is flawed, but maintained for
+      backwards compatibility.
   * matrix
     - cleaning up manual element-by-element calls with memmove() and memset()
     - improved speed for multiplications by re-ordering operations
@@ -151,12 +168,9 @@ coverage.
     - added CMake rules to create exportable interface, option for building
       shared vs. static library, and simplified directory inclusion
       (thanks @burnbot-alt)
-    - adding C++ wrappers as installable header files, allowing for (most)
-      objects to called directly within C++, taking full advantage of RAIA
-      constructs.
-    - adding python bindings natively with source, taking advantage of the
-      excellent [pybind11](https://pybind11.readthedocs.io/en/stable/)
-      package to simplify this process.
+    - fixed annoying deprecation warnings (thanks @AHSauge and @oe1rsa)
+    - added generated pkg-config file
+    - added support for building either/both static and shared libraries
       (thanks @noonafter)
     - adding separate option to find SIMD vs. use it with explicit options
     - cleaned up descriptions for most interfaces in header file

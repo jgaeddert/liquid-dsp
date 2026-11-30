@@ -56,10 +56,25 @@ struct liquid_benchmark_s
         LIQUID_BENCHMARK_NOTRUN = 4,// benchmark could not run (e.g. missing dependency)
         LIQUID_BENCHMARK_SKIP   = 5,// benchmark skipped
     } status;
-    unsigned long int num_trials;   // work units processed (set by body)
-    float             extime;       // timed duration [seconds] (set by toc)
-    float             rate;         // throughput: num_trials / extime [work units/s]
-    float             cycles_per_trial; // TBD
+
+    // work units processed (set by body)
+    unsigned long int num_trials;
+
+    // The total time running the benchmark, complete start to finish for all trials and restarts
+    float runtime_total;
+
+    // The total time running the final benchmark for the best (last) run, including startup time
+    float runtime_trial;
+
+    // The total time running just the execution path of the benchmark (returned by the benchmark
+    // function itself)
+    float runtime_execute;
+
+    // throughput: num_trials / runtime_execute [work units/s]
+    float rate;
+
+    // TBD
+    float cycles_per_trial;
 };
 
 // print benchmark info
@@ -95,11 +110,12 @@ int liquid_benchmark_execute(liquid_benchmark  _q,
     float FUNC##_benchmark(unsigned long int);                                  \
     /* define companion structure (results zero-initialized)                */  \
     struct liquid_benchmark_s FUNC##_s = {                                      \
-        #FUNC,                /* benchmark name                             */  \
-        FUNC##_benchmark,     /* function pointer                           */  \
-        DOCSTR,               /* user-defined documentation string          */  \
-        KEYWORDS,             /* string with comma-separated keywords       */  \
-        LIQUID_BENCHMARK_INIT,    /* status                                     */  \
+        #FUNC,                  /* benchmark name                           */  \
+        FUNC##_benchmark,       /* function pointer                         */  \
+        DOCSTR,                 /* user-defined documentation string        */  \
+        KEYWORDS,               /* string with comma-separated keywords     */  \
+        LIQUID_BENCHMARK_INIT,  /* status                                   */  \
+        /* leave remainder of the structure to be initialized later         */  \
     };                                                                          \
     /* define function: the following { ... } is the body                   */  \
     float FUNC##_benchmark(unsigned long int num_iterations)

@@ -3,6 +3,7 @@ char __docstr__[] = "Run benchmark programs in liquid-dsp";
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "liquid.h"
 #include "liquid.benchmark.h"
@@ -30,6 +31,7 @@ int main(int argc, char* argv[])
     liquid_argparse_add(char*,search,        "", 's', "run benchmarks with search string in name", NULL);
     liquid_argparse_add(char*,keywords,      "", 'k', "run benchmarks with matching keywords", NULL);
     liquid_argparse_add(bool, estimate_cpu,false,'c', "estimate CPU clock speed and exit", NULL);
+    liquid_argparse_add(char*,json,          "", 'o', "output JSON file", NULL);
     liquid_argparse_add(bool, audit,      false, 'a', "audit benchmarks: check for invalid configurations", NULL);
     liquid_argparse_parse(argc,argv);
 
@@ -77,6 +79,38 @@ int main(int argc, char* argv[])
     if (audit)
         liquid_benchmark_registry_audit(registry);
 
+    // export JSON if requested
+    if (strcmp(json,""))
+    {
+        // try to open output file for writing
+        FILE * fid = fopen(json,"w");
+        if (fid == NULL)
+            return liquid_error(LIQUID_EIO,"could not open '%s' for writing", json);
+
+        // print header
+        time_t now;
+        time(&now);
+        char timestamp[80];
+        strftime(timestamp,80,"%c",localtime(&now));
+        fprintf(fid,"{\n");
+        fprintf(fid,"  \"build-info\" : {},\n");
+        fprintf(fid,"  \"timestamp\" : \"%s\",\n", timestamp);
+        fprintf(fid,"  \"command-line\" : \"");
+        for (unsigned int j=0; j<(unsigned int)argc; j++)
+            fprintf(fid," %s", argv[j]);
+        fprintf(fid,"\",\n");
+        fprintf(fid,"  \"num-trials\" : %lu,\n", (unsigned long int)num_trials);
+        fprintf(fid,"  \"target-runtime\" : %f,\n", target_runtime);
+
+        // print registry results
+        liquid_benchmark_registry_json(registry, fid);
+
+        // finalize JSON output
+        fprintf(fid,"}\n");
+        fclose(fid);
+        liquid_log_info("output JSON results written to %s", json);
+    }
+
     liquid_benchmark_registry_destroy(registry);
     return LIQUID_OK;
 }
@@ -87,7 +121,7 @@ float estimate_cpu_clock(float _target_runtime)
     // run NULL benchmark
     liquid_benchmark_execute(&null_s,1,_target_runtime);
     unsigned long int num_trials = null_s.num_trials;
-    float             runtime    = null_s.extime;
+    float             runtime    = null_s.runtime_execute;
 
     // estimate cpu clock frequency
     // TODO: adjust this based on runtime cpu info?

@@ -165,6 +165,9 @@ LIQUID_AUTOTEST(randexpf,"test generating exponential random variables","random"
     LIQUID_CHECK_DELTA(m2, m2_exp, tol);
 }
 
+// forward declaration
+float randgammaf_delta(float _delta);
+
 LIQUID_AUTOTEST(random_config,"test random configuration","random",0.1)
 {
     _liquid_error_downgrade_enable();

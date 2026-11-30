@@ -223,6 +223,8 @@ int CBUFFER(_write)(CBUFFER()    _q,
     } else {
         memmove(_q->v + _q->write_index, _v, _n*sizeof(T));
         _q->write_index += _n;
+        if (_q->write_index == _q->max_size)
+            _q->write_index = 0;
     }
     return LIQUID_OK;
 }
