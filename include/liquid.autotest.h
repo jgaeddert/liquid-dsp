@@ -153,6 +153,9 @@ struct liquid_registry_s
     // keep track of runtime
     liquid_timer timer;
     // threadpool
+
+    // random number generator
+    int random_seed;
 };
 
 // pointer to struct
@@ -163,6 +166,12 @@ liquid_registry liquid_registry_create(liquid_autotest * _autotests);
 
 // destroy registry
 int liquid_registry_destroy(liquid_registry _q);
+
+// set random seed
+int liquid_registry_set_seed(liquid_registry _q, int _seed);
+
+// get random seed
+int liquid_registry_get_seed(liquid_registry _q);
 
 // schedule all tests to run
 int liquid_registry_schedule_all(liquid_registry _q);

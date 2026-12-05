@@ -40,10 +40,6 @@ int main(int argc, char* argv[])
     if (strcmp(logfile,""))
         liquid_logger_add_filename(NULL,logfile,LIQUID_INFO);
 
-    if (random_seed < 0)
-        random_seed = time(NULL);
-    srand(random_seed);
-
     int i = 0;
     if (list) {
         while (liquid_autotest_registry[i] != NULL)
@@ -56,6 +52,7 @@ int main(int argc, char* argv[])
 
     // create autotest registry object
     liquid_registry registry = liquid_registry_create(liquid_autotest_registry);
+    liquid_registry_set_seed(registry, random_seed);
 
     // schedule tests to run (default: all)
     if (test_id >= 0) {
@@ -99,7 +96,7 @@ int main(int argc, char* argv[])
         for (i=0; i<argc; i++)
             fprintf(fid," %s", argv[i]);
         fprintf(fid,"\",\n");
-        fprintf(fid,"  \"rseed\" : %u,\n", random_seed);
+        fprintf(fid,"  \"rseed\" : %u,\n", liquid_registry_get_seed(registry));
         fprintf(fid,"  \"stop-on-fail\" : %s,\n", stop_fail ? "true" : "false");
 
         // print registry results

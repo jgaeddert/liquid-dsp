@@ -155,6 +155,7 @@ liquid_registry liquid_registry_create(liquid_autotest * _autotests)
 
     //
     q->timer = liquid_timer_create(LIQUID_TIMER_CLOCK);
+    liquid_registry_set_seed(q, -1);
 
     // schedule all tests to run by default
     liquid_registry_schedule_all(q);
@@ -168,6 +169,20 @@ int liquid_registry_destroy(liquid_registry _q)
     liquid_timer_destroy(_q->timer);
     free(_q);
     return LIQUID_OK;
+}
+
+// set random seed
+int liquid_registry_set_seed(liquid_registry _q, int _seed)
+{
+    _q->random_seed = (_seed < 0) ? time(NULL) : _seed;
+    srand(_q->random_seed);
+    return LIQUID_OK;
+}
+
+// get random seed
+int liquid_registry_get_seed(liquid_registry _q)
+{
+    return _q->random_seed;
 }
 
 #if 0
@@ -327,6 +342,7 @@ int liquid_registry_print_summary(liquid_registry _q)
     //
     int log_level = _q->num_tests_fail ? LIQUID_ERROR : LIQUID_INFO;
     liquid_log(NULL,log_level,LIQUID_FILENAME,__LINE__,"=========== autotest summary ===========");
+    liquid_log(NULL,log_level,LIQUID_FILENAME,__LINE__,"  seed     : %d", _q->random_seed);
     liquid_log(NULL,log_level,LIQUID_FILENAME,__LINE__,"tests:");
     //liquid_log(NULL,log_level,LIQUID_FILENAME,__LINE__,"  run      : %u", _q->num_tests_pass + _q->num_tests_fail);
     liquid_log(NULL,log_level,LIQUID_FILENAME,__LINE__,"  pass     : %u", _q->num_tests_pass);
