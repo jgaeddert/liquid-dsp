@@ -106,10 +106,13 @@ LIQUID_AUTOTEST(factors,"unique prime factors","math,prime",0.1)
 
 LIQUID_AUTOTEST(totient,"Euler's totient function","math,prime",0.1)
 {
-    LIQUID_CHECK(liquid_totient(   9) ==    6)
-    LIQUID_CHECK(liquid_totient(  20) ==    8)
-    LIQUID_CHECK(liquid_totient( 100) ==   40)
-    LIQUID_CHECK(liquid_totient(1200) ==  320)
-    LIQUID_CHECK(liquid_totient(1201) == 1200)
+    LIQUID_CHECK(liquid_totient(          9) ==           6)
+    LIQUID_CHECK(liquid_totient(         20) ==           8)
+    LIQUID_CHECK(liquid_totient(        100) ==          40)
+    LIQUID_CHECK(liquid_totient(       1200) ==         320)
+    LIQUID_CHECK(liquid_totient(       1201) ==        1200)
+    LIQUID_CHECK(liquid_totient(    1132985) ==      776880)
+    LIQUID_CHECK(liquid_totient(    2264945) ==     1811952)
+    LIQUID_CHECK(liquid_totient(4294967291u) == 4294967290u)
 }
 
