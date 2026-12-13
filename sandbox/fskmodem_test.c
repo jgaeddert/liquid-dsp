@@ -73,7 +73,10 @@ int main(int argc, char*argv[])
     float        M2          = 0.5f*(float)(M-1);
 
     // validate input
-    if (k < M) {
+    if (!isfinite(tau) || fabsf(tau) > 1.0f) {
+        fprintf(stderr,"errors: %s, timing offset must be in [-1,1] symbols\n", __FILE__);
+        exit(1);
+    } else if (k < M) {
         fprintf(stderr,"errors: %s, samples/symbol must be at least modulation size (M=%u)\n", __FILE__,M);
         exit(1);
     } else if (k > 2048) {
@@ -157,9 +160,23 @@ int main(int argc, char*argv[])
             x[i*k+j] = cexpf(_Complex_I*phi + _Complex_I*j*dphi);
     }
 
-    // push through channel
-    for (i=0; i<num_samples; i++)
-        y[i] = x[i] + nstd*(randnf() + _Complex_I*randnf())*M_SQRT1_2;
+    // Evaluate the rectangular FSK burst at shifted sample times.
+    // Positive tau delays the burst, with zero padding outside it.
+    const double delay = (double)tau * k;
+    for (i=0; i<num_samples; i++) {
+        float complex sig = x[i];
+        if (delay != 0.0) {
+            const double t = i - delay;
+            sig = 0.0f;
+            if (t >= 0.0 && t < num_samples) {
+                const unsigned int q = (unsigned int)t;
+                const unsigned int sym = q / k;
+                const float dphi = 2*M_PI*((float)sym_in[sym] - M2) * bandwidth / M2;
+                sig = x[q] * cexpf(_Complex_I * (float)(t - q) * dphi);
+            }
+        }
+        y[i] = sig + nstd*(randnf() + _Complex_I*randnf())*M_SQRT1_2;
+    }
 
 #if 0
     // demodulate signal: high SNR method
