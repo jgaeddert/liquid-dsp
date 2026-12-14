@@ -36,6 +36,7 @@ struct fecintlv_plan {
     unsigned int enc_msg_len;   // encoded message length
     fec_scheme   fs;            // error-correction scheme
     fec          f;             // error-correction object
+    unsigned int depth;         // interleaver depth
     interleaver  q;             // interleaver object
 };
 
@@ -152,16 +153,35 @@ packetizer packetizer_create(unsigned int _n,
         p->plan[i].f = fec_create(p->plan[i].fs, NULL);
         p->plan[i].q = interleaver_create(p->plan[i].enc_msg_len);
 
-        // set interleaver depth to zero if no error correction scheme
-        // is applied to this plan
-        if (p->plan[i].fs == LIQUID_FEC_NONE)
-            interleaver_set_depth(p->plan[i].q, 0);
+        packetizer_set_interleaver_depth(p, i, p->plan[i].fs == LIQUID_FEC_NONE ? 0 : 4);
 
         // update length
         n0 = p->plan[i].enc_msg_len;
     }
 
     return p;
+}
+
+// Configure one stage without changing the packet length.
+int packetizer_set_interleaver_depth(packetizer _p,
+                                     unsigned int _stage,
+                                     unsigned int _depth)
+{
+    if (_p == NULL)
+        return liquid_error(LIQUID_EIOBJ,"packetizer_set_interleaver_depth(), null object");
+    if (_stage >= _p->plan_len || _depth > 4)
+        return liquid_error(LIQUID_EICONFIG,"packetizer_set_interleaver_depth(), invalid stage or depth");
+
+    _p->plan[_stage].depth = _depth;
+    return interleaver_set_depth(_p->plan[_stage].q, _depth);
+}
+
+static void packetizer_copy_depths(packetizer dst, packetizer src)
+{
+    unsigned int i;
+    for (i=0; i<dst->plan_len; i++)
+        if (dst->plan[i].fs == src->plan[i].fs)
+            packetizer_set_interleaver_depth(dst, i, src->plan[i].depth);
 }
 
 // re-create packetizer object
@@ -194,8 +214,10 @@ packetizer packetizer_recreate(packetizer _p,
 
     // something has changed; destroy old object and create new one
     // TODO : rather than completely destroying object, only change values that are necessary
+    packetizer p = packetizer_create(_n,_crc,_fec0,_fec1);
+    packetizer_copy_depths(p, _p);
     packetizer_destroy(_p);
-    return packetizer_create(_n,_crc,_fec0,_fec1);
+    return p;
 }
 
 // destroy packetizer object
@@ -211,7 +233,9 @@ packetizer packetizer_copy(packetizer q_orig)
     int          crc  = q_orig->check;
     int          fec0 = q_orig->plan[0].fs;
     int          fec1 = q_orig->plan[1].fs;
-    return packetizer_create(n, crc, fec0, fec1);
+    packetizer p = packetizer_create(n, crc, fec0, fec1);
+    packetizer_copy_depths(p, q_orig);
+    return p;
 }
 
 // destroy packetizer object

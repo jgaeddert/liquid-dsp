@@ -72,3 +72,28 @@ LIQUID_AUTOTEST(packetizer_n16_0_2,
     "fec,packetizer",0.1)
 { testbench_packetizer(__q__, 16, LIQUID_CRC_32, LIQUID_FEC_NONE, LIQUID_FEC_HAMMING74);  }
 
+LIQUID_AUTOTEST(packetizer_interleaver_depth,
+    "retain outer byte interleaving across packet length changes",
+    "fec,packetizer",0.1)
+{
+    packetizer p = packetizer_create(8, LIQUID_CRC_32, LIQUID_FEC_NONE, LIQUID_FEC_REP3);
+    LIQUID_CHECK(packetizer_set_interleaver_depth(p, 1, 1) == LIQUID_OK);
+    p = packetizer_recreate(p, 16, LIQUID_CRC_32, LIQUID_FEC_NONE, LIQUID_FEC_REP3);
+
+    // Undo the byte permutation independently to check the three REP3 copies.
+    unsigned char msg[16] = {0}, pkt[60], raw[60], soft[480], dec[16];
+    packetizer_encode(p, msg, pkt);
+    interleaver q = interleaver_create(60);
+    interleaver_set_depth(q, 1);
+    interleaver_decode(q, pkt, raw);
+    LIQUID_CHECK_ARRAY(raw, raw+20, 20);
+    LIQUID_CHECK_ARRAY(raw, raw+40, 20);
+    interleaver_destroy(q);
+
+    unsigned int i;
+    for (i=0; i<60; i++)
+        liquid_unpack_soft_bits(pkt[i], 8, soft+8*i);
+    LIQUID_CHECK(packetizer_decode_soft(p, soft, dec) == 1);
+    LIQUID_CHECK_ARRAY(msg, dec, 16);
+    packetizer_destroy(p);
+}
