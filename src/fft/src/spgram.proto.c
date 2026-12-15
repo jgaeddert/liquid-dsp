@@ -453,9 +453,10 @@ int SPGRAM(_get_psd_mag)(SPGRAM() _q,
 
     // compute magnitude (linear) and run FFT shift
     unsigned int i;
-    unsigned int nfft_2 = _q->nfft / 2;
+    // Place DC at floor(nfft/2), including for odd lengths.
+    unsigned int dc = _q->nfft / 2;
     for (i=0; i<_q->nfft; i++) {
-        unsigned int k = (i + nfft_2) % _q->nfft;
+        unsigned int k = i < dc ? _q->nfft - dc + i : i - dc;
         _psd[i] = max(LIQUID_SPGRAM_PSD_MIN,_q->psd[k]) * scale;
     }
     return LIQUID_OK;
@@ -523,8 +524,10 @@ int SPGRAM(_export_gnuplot)(SPGRAM()     _q,
     T * psd = (T*) malloc(_q->nfft * sizeof(T));
     SPGRAM(_get_psd)(_q, psd);
     unsigned int i;
-    for (i=0; i<_q->nfft; i++)
-        fprintf(fid,"  %12.8f %12.8f\n", (float)i/(float)(_q->nfft)-0.5f, (float)(psd[i]));
+    for (i=0; i<_q->nfft; i++) {
+        float f = ((int64_t)i - _q->nfft/2) / (float)_q->nfft;
+        fprintf(fid,"  %12.8f %12.8f\n", f, (float)psd[i]);
+    }
     free(psd);
     fprintf(fid,"e\n");
 

@@ -251,7 +251,7 @@ int ASGRAM(_execute)(ASGRAM() _q,
     for (i=0; i<_q->nfft; i++) {
         if (i==0 || _q->psd[i] > *_peakval) {
             *_peakval = _q->psd[i];
-            *_peakfreq = (float)(i) / (float)(_q->nfft) - 0.5f;
+            *_peakfreq = ((int64_t)i - _q->nfft/2) / (float)_q->nfft;
         }
     }
 
