@@ -238,6 +238,7 @@ extern struct liquid_autotest_s packetizer_copy_s;
 // ./src/fft/tests/asgram_autotest.c
 extern struct liquid_autotest_s asgramcf_copy_s;
 extern struct liquid_autotest_s asgramcf_config_s;
+extern struct liquid_autotest_s asgramcf_centered_bins_s;
 // ./src/fft/tests/fft_r2r_autotest.c
 extern struct liquid_autotest_s fft_r2r_REDFT00_n8_s;
 extern struct liquid_autotest_s fft_r2r_REDFT10_n8_s;
@@ -330,6 +331,7 @@ extern struct liquid_autotest_s spgramcf_short_s;
 extern struct liquid_autotest_s spgramcf_copy_s;
 extern struct liquid_autotest_s spgramcf_null_s;
 extern struct liquid_autotest_s spgram_gnuplot_s;
+extern struct liquid_autotest_s spgramcf_centered_bins_s;
 // ./src/fft/tests/spwaterfall_autotest.c
 extern struct liquid_autotest_s spwaterfall_config_s;
 extern struct liquid_autotest_s spwaterfallcf_noise_440_s;
@@ -1717,6 +1719,7 @@ liquid_autotest liquid_autotest_registry[] =
     &packetizer_copy_s,
     &asgramcf_copy_s,
     &asgramcf_config_s,
+    &asgramcf_centered_bins_s,
     &fft_r2r_REDFT00_n8_s,
     &fft_r2r_REDFT10_n8_s,
     &fft_r2r_REDFT01_n8_s,
@@ -1805,6 +1808,7 @@ liquid_autotest liquid_autotest_registry[] =
     &spgramcf_copy_s,
     &spgramcf_null_s,
     &spgram_gnuplot_s,
+    &spgramcf_centered_bins_s,
     &spwaterfall_config_s,
     &spwaterfallcf_noise_440_s,
     &spwaterfallcf_noise_1024_s,
