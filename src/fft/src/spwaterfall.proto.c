@@ -415,7 +415,7 @@ int SPWATERFALL(_export_bin)(SPWATERFALL() _q,
     float nfftf = (float)(_q->nfft);
     fwrite(&nfftf, sizeof(float), 1, fid);
     for (i=0; i<_q->nfft; i++) {
-        float f = (float)i/nfftf - 0.5f;
+        float f = ((int64_t)i - _q->nfft/2) / nfftf;
         fwrite(&f, sizeof(float), 1, fid);
     }
     
