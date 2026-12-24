@@ -11596,6 +11596,7 @@ int fec_ldpc_288_576_encode(fec             _q,
                          unsigned char * _msg_dec,
                          unsigned char * _msg_enc)
 {
+    return LIQUID_OK;
 }
 
 // decode block of data using Ldpc(288,576) decoder
@@ -11611,6 +11612,7 @@ int fec_ldpc_288_576_decode(fec             _q,
                          unsigned char * _msg_enc,
                          unsigned char * _msg_dec)
 {
+    return LIQUID_OK;
 }
 
 // decode block of data using Ldpc(288,576) soft decoder
@@ -11626,4 +11628,5 @@ int fec_ldpc_288_576_decode_soft(fec             _q,
                                  unsigned char * _msg_enc,
                                  unsigned char * _msg_dec)
 {
+    return LIQUID_OK;
 }
