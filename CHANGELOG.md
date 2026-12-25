@@ -1,5 +1,11 @@
 # Changelog
 
+## Latest
+
+  * math
+    - fixing liquid_MarcumQf() returning values outside [0,1] (thanks,
+      @cthornDSP14)
+
 ## 1.8.4 - 2026-11-30
 
 Version 1.8.4 includes a refactored benchmark infrastructure to align with
