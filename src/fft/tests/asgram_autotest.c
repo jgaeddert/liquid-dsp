@@ -89,3 +89,19 @@ LIQUID_AUTOTEST(asgramcf_config,"check both valid and invalid configurations","f
     _liquid_error_downgrade_disable();
 }
 
+LIQUID_AUTOTEST(asgramcf_centered_bins,"check peak frequencies for odd FFT length","fft,asgram",0.1)
+{
+    int bin;
+    for (bin=-1; bin<=1; bin++) {
+        asgramcf q = asgramcf_create(5);
+        unsigned int i;
+        for (i=0; i<20; i++)
+            asgramcf_push(q, cexpf(_Complex_I*2*M_PI*bin*i/5));
+
+        char ascii[5];
+        float peak, freq;
+        asgramcf_execute(q, ascii, &peak, &freq);
+        LIQUID_CHECK_DELTA(freq, bin/5.0f, 1e-6f);
+        asgramcf_destroy(q);
+    }
+}

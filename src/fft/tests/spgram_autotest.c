@@ -381,3 +381,30 @@ LIQUID_AUTOTEST(spgram_gnuplot,"test spgram file export","fft,spgram",0.1)
     spgramcf_destroy(q);
 }
 
+// Check DC and both edges of the shifted spectrum for odd and even lengths.
+LIQUID_AUTOTEST(spgramcf_centered_bins,"check shifted tone positions","fft,spgram",0.1)
+{
+    unsigned int n;
+    for (n=5; n<=6; n++) {
+        int bins[] = {-(int)(n/2), 0, (int)((n-1)/2)};
+        unsigned int b;
+        for (b=0; b<3; b++) {
+            float complex x[n];
+            float psd[n];
+            unsigned int i;
+            for (i=0; i<n; i++)
+                x[i] = cexpf(_Complex_I*2*M_PI*bins[b]*i/n);
+
+            spgramcf q = spgramcf_create(n, LIQUID_WINDOW_HAMMING, n, n);
+            spgramcf_write(q, x, n);
+            spgramcf_get_psd_mag(q, psd);
+            spgramcf_destroy(q);
+
+            unsigned int peak = 0;
+            for (i=1; i<n; i++)
+                if (psd[i] > psd[peak])
+                    peak = i;
+            LIQUID_CHECK((int)peak == (int)(n/2) + bins[b]);
+        }
+    }
+}
