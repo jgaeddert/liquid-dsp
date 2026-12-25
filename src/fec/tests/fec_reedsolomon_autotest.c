@@ -71,3 +71,25 @@ LIQUID_AUTOTEST(reedsolomon_223_255,"Reed-Solomon codecs","fec,reedsolomon",0.1)
     fec_destroy(q);
 }
 
+LIQUID_AUTOTEST(packetizer_rs_burst,
+    "preserve RS symbols across an eight-byte burst",
+    "fec,packetizer,reedsolomon",0.1)
+{
+#if !LIBFEC_ENABLED
+    LIQUID_WARN("Reed-Solomon unavailable (install libfec)");
+    return;
+#endif
+    // 219 payload bytes + CRC-32 fill one RS(255,223) codeword.
+    unsigned char msg[219] = {0}, pkt[255], dec[219];
+    packetizer p = packetizer_create(219, LIQUID_CRC_32, LIQUID_FEC_RS_M8, LIQUID_FEC_NONE);
+    LIQUID_CHECK(packetizer_set_interleaver_depth(p, 0, 1) == LIQUID_OK);
+    packetizer rx = packetizer_copy(p);
+    packetizer_encode(p, msg, pkt);
+    unsigned int i;
+    for (i=0; i<8; i++)
+        pkt[i] ^= 0xff;
+    LIQUID_CHECK(packetizer_decode(rx, pkt, dec) == 1);
+    LIQUID_CHECK_ARRAY(msg, dec, 219);
+    packetizer_destroy(rx);
+    packetizer_destroy(p);
+}

@@ -1908,7 +1908,7 @@ packetizer packetizer_create(unsigned int _dec_msg_len,
                              int _fec0,
                              int _fec1);
 
-// Re-create packetizer object
+// Re-create packetizer object, retaining depth for each unchanged FEC scheme.
 //  _p      :   initial packetizer object
 //  _n      :   number of uncoded input bytes
 //  _crc    :   error-detecting scheme
@@ -1922,6 +1922,14 @@ packetizer packetizer_recreate(packetizer _p,
 
 // Copy object including all internal objects and state
 packetizer packetizer_copy(packetizer _p);
+
+// Set interleaver depth after FEC stage _stage (0: _fec0, 1: _fec1).
+// Depth 0 disables interleaving, 1 permutes whole bytes (useful for RS),
+// and 2-4 add bit permutations. Defaults: 0 without FEC, 4 otherwise.
+// Both ends must use the same depths; these are not signaled in the packet.
+int packetizer_set_interleaver_depth(packetizer _p,
+                                     unsigned int _stage,
+                                     unsigned int _depth);
 
 // Destroy packetizer object
 int packetizer_destroy(packetizer _p);
