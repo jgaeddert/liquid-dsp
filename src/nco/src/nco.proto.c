@@ -609,7 +609,6 @@ int NCO(_mix_down)(NCO() _q,
 
 // Rotate input vector array up by NCO angle:
 //      y(t) = x(t) exp{+j (f*t + theta)}
-// TODO : implement NCO/VCO-specific versions
 //  _q      :   nco object
 //  _x      :   input array [size: _n x 1]
 //  _y      :   output sample [size: _n x 1]
@@ -620,21 +619,71 @@ int NCO(_mix_block_up)(NCO()        _q,
                        unsigned int _n)
 {
     unsigned int i;
-    // FIXME: this method should be more efficient but is causing occasional
-    //        errors so instead favor slower but more reliable algorithm
-    //        (anyway it must be rewritten to work with LIQUID_VCO_DIRECT type)
-#if 0
-    T theta =   _q->theta;
-    T d_theta = _q->d_theta;
-    for (i=0; i<_n; i++) {
-        // multiply _x[i] by [cos(theta) + _Complex_I*sin(theta)]
-        _y[i] = _x[i] * liquid_cexpjf(theta);
-
-        theta += d_theta;
+    if (_q->type == LIQUID_VCO_INTERP) {
+        const vco_tab_e * restrict tab = _q->vcoi_sintab;
+        const T * xp = (const T *)_x;
+        T * yp = (T *)_y;
+        uint32_t theta = _q->theta;
+        const uint32_t d_theta = _q->d_theta;
+        for (i = 0; i < _n; i++) {
+            unsigned int idx = (theta >> (NCO_STATIC_LUT_WORDBITS - NCO_STATIC_LUT_NBITS))
+                               & (NCO_STATIC_LUT_SIZE - 1);
+            unsigned int idx_pi2 = NCO_STATIC_LUT_INDEX_SHIFTED_PI2(idx);
+            T acc = (T)NCO_STATIC_LUT_THETA_ACCUM(theta);
+            T vs = tab[idx].value + acc * tab[idx].skew;
+            T vc = tab[idx_pi2].value + acc * tab[idx_pi2].skew;
+            T xr = xp[2*i + 0];
+            T xi = xp[2*i + 1];
+            yp[2*i + 0] = xr * vc - xi * vs;
+            yp[2*i + 1] = xr * vs + xi * vc;
+            theta += d_theta;
+        }
+        _q->theta = theta;
+        return LIQUID_OK;
     }
-
-    NCO(_set_phase)(_q, theta);
-#else
+    if (_q->type == LIQUID_NCO) {
+        const T * restrict tab = _q->nco_sintab;
+        const T * xp = (const T *)_x;
+        T * yp = (T *)_y;
+        uint32_t theta = _q->theta;
+        const uint32_t d_theta = _q->d_theta;
+        for (i = 0; i < _n; i++) {
+            unsigned int idx = ((theta + (1u << (NCO_STATIC_LUT_WORDBITS - NCO_STATIC_LUT_NBITS - 1)))
+                                >> (NCO_STATIC_LUT_WORDBITS - NCO_STATIC_LUT_NBITS))
+                               & (NCO_STATIC_LUT_SIZE - 1);
+            unsigned int idx_pi2 = NCO_STATIC_LUT_INDEX_SHIFTED_PI2(idx);
+            T vs = tab[idx];
+            T vc = tab[idx_pi2];
+            T xr = xp[2*i + 0];
+            T xi = xp[2*i + 1];
+            yp[2*i + 0] = xr * vc - xi * vs;
+            yp[2*i + 1] = xr * vs + xi * vc;
+            theta += d_theta;
+        }
+        _q->theta = theta;
+        return LIQUID_OK;
+    }
+    if (_q->type == LIQUID_VCO_DIRECT) {
+        const T * restrict sintab = _q->vcod_sintab;
+        const T * restrict costab = _q->vcod_costab;
+        const T * xp = (const T *)_x;
+        T * yp = (T *)_y;
+        unsigned int idx = _q->vcod_index;
+        const unsigned int m = _q->vcod_m;
+        for (i = 0; i < _n; i++) {
+            T vs = sintab[idx];
+            T vc = costab[idx];
+            T xr = xp[2*i + 0];
+            T xi = xp[2*i + 1];
+            yp[2*i + 0] = xr * vc - xi * vs;
+            yp[2*i + 1] = xr * vs + xi * vc;
+            idx++;
+            if (idx == m)
+                idx = 0;
+        }
+        _q->vcod_index = idx;
+        return LIQUID_OK;
+    }
     for (i=0; i<_n; i++) {
         // mix single sample up
         NCO(_mix_up)(_q, _x[i], &_y[i]);
@@ -642,13 +691,11 @@ int NCO(_mix_block_up)(NCO()        _q,
         // step NCO phase
         NCO(_step)(_q);
     }
-#endif
     return LIQUID_OK;
 }
 
 // Rotate input vector array down by NCO angle:
 //      y(t) = x(t) exp{-j (f*t + theta)}
-// TODO : implement NCO/VCO-specific versions
 //  _q      :   nco object
 //  _x      :   input array [size: _n x 1]
 //  _y      :   output sample [size: _n x 1]
@@ -659,21 +706,71 @@ int NCO(_mix_block_down)(NCO()        _q,
                          unsigned int _n)
 {
     unsigned int i;
-    // FIXME: this method should be more efficient but is causing occasional
-    //        errors so instead favor slower but more reliable algorithm
-    //        (anyway it must be rewritten to work with LIQUID_VCO_DIRECT type)
-#if 0
-    T theta =   _q->theta;
-    T d_theta = _q->d_theta;
-    for (i=0; i<_n; i++) {
-        // multiply _x[i] by [cos(-theta) + _Complex_I*sin(-theta)]
-        _y[i] = _x[i] * liquid_cexpjf(-theta);
-
-        theta += d_theta;
+    if (_q->type == LIQUID_VCO_INTERP) {
+        const vco_tab_e * restrict tab = _q->vcoi_sintab;
+        const T * xp = (const T *)_x;
+        T * yp = (T *)_y;
+        uint32_t theta = _q->theta;
+        const uint32_t d_theta = _q->d_theta;
+        for (i = 0; i < _n; i++) {
+            unsigned int idx = (theta >> (NCO_STATIC_LUT_WORDBITS - NCO_STATIC_LUT_NBITS))
+                               & (NCO_STATIC_LUT_SIZE - 1);
+            unsigned int idx_pi2 = NCO_STATIC_LUT_INDEX_SHIFTED_PI2(idx);
+            T acc = (T)NCO_STATIC_LUT_THETA_ACCUM(theta);
+            T vs = tab[idx].value + acc * tab[idx].skew;
+            T vc = tab[idx_pi2].value + acc * tab[idx_pi2].skew;
+            T xr = xp[2*i + 0];
+            T xi = xp[2*i + 1];
+            yp[2*i + 0] = xr * vc + xi * vs;
+            yp[2*i + 1] = xi * vc - xr * vs;
+            theta += d_theta;
+        }
+        _q->theta = theta;
+        return LIQUID_OK;
     }
-
-    NCO(_set_phase)(_q, theta);
-#else
+    if (_q->type == LIQUID_NCO) {
+        const T * restrict tab = _q->nco_sintab;
+        const T * xp = (const T *)_x;
+        T * yp = (T *)_y;
+        uint32_t theta = _q->theta;
+        const uint32_t d_theta = _q->d_theta;
+        for (i = 0; i < _n; i++) {
+            unsigned int idx = ((theta + (1u << (NCO_STATIC_LUT_WORDBITS - NCO_STATIC_LUT_NBITS - 1)))
+                                >> (NCO_STATIC_LUT_WORDBITS - NCO_STATIC_LUT_NBITS))
+                               & (NCO_STATIC_LUT_SIZE - 1);
+            unsigned int idx_pi2 = NCO_STATIC_LUT_INDEX_SHIFTED_PI2(idx);
+            T vs = tab[idx];
+            T vc = tab[idx_pi2];
+            T xr = xp[2*i + 0];
+            T xi = xp[2*i + 1];
+            yp[2*i + 0] = xr * vc + xi * vs;
+            yp[2*i + 1] = xi * vc - xr * vs;
+            theta += d_theta;
+        }
+        _q->theta = theta;
+        return LIQUID_OK;
+    }
+    if (_q->type == LIQUID_VCO_DIRECT) {
+        const T * restrict sintab = _q->vcod_sintab;
+        const T * restrict costab = _q->vcod_costab;
+        const T * xp = (const T *)_x;
+        T * yp = (T *)_y;
+        unsigned int idx = _q->vcod_index;
+        const unsigned int m = _q->vcod_m;
+        for (i = 0; i < _n; i++) {
+            T vs = sintab[idx];
+            T vc = costab[idx];
+            T xr = xp[2*i + 0];
+            T xi = xp[2*i + 1];
+            yp[2*i + 0] = xr * vc + xi * vs;
+            yp[2*i + 1] = xi * vc - xr * vs;
+            idx++;
+            if (idx == m)
+                idx = 0;
+        }
+        _q->vcod_index = idx;
+        return LIQUID_OK;
+    }
     for (i=0; i<_n; i++) {
         // mix single sample down
         NCO(_mix_down)(_q, _x[i], &_y[i]);
@@ -681,7 +778,6 @@ int NCO(_mix_block_down)(NCO()        _q,
         // step NCO phase
         NCO(_step)(_q);
     }
-#endif
     return LIQUID_OK;
 }
 

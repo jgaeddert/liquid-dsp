@@ -48,7 +48,43 @@ struct FIRFILT(_s) {
 #endif
     DOTPROD() dp;           // dot product object
     TC scale;               // output scaling factor
+    int use_convolve_4x;    // use register-blocked 4-output block convolution
 };
+
+static int FIRFILT(_should_use_convolve_4x)(unsigned int _h_len)
+{
+    if (_h_len == 0 || _h_len > 256)
+        return 0;
+
+    struct liquid_cpuinfo_s impl =
+    {
+        .altivec = 0,
+        .neon    = true,
+        .mmx     = 0,
+        .sse     = true,
+        .sse2    = 0,
+        .sse3    = 0,
+        .ssse3   = 0,
+        .sse41   = 0,
+        .sse42   = 0,
+        .avx     = true,
+        .fma3    = 0,
+        .avx2    = 0,
+        .avx512  = true,
+        .amx     = 0,
+        .amx101  = 0,
+        .amx102  = 0,
+    };
+    if (liquid_runtime_detect(&impl) == LIQUID_RUNTIME_PORT)
+        return 1;
+#if TC_COMPLEX==0 && TI_COMPLEX==0
+    return _h_len <= 64;
+#elif TC_COMPLEX==0 && TI_COMPLEX==1
+    return _h_len <= 24;
+#else
+    return _h_len <= 32;
+#endif
+}
 
 // create firfilt object
 //  _h      :   coefficients (filter taps) [size: _n x 1]
@@ -84,6 +120,7 @@ FIRFILT() FIRFILT(_create)(TC * _h,
 
     // set default scaling
     q->scale = 1;
+    q->use_convolve_4x = FIRFILT(_should_use_convolve_4x)(q->h_len);
 
     // reset filter state (clear buffer)
     FIRFILT(_reset)(q);
@@ -271,6 +308,7 @@ FIRFILT() FIRFILT(_recreate)(FIRFILT() _q,
 
     // re-create dot product object with coefficients in reverse order
     _q->dp = DOTPROD(_recreate_rev)(_q->dp, _q->h, _q->h_len);
+    _q->use_convolve_4x = FIRFILT(_should_use_convolve_4x)(_q->h_len);
 
     return _q;
 }
@@ -441,11 +479,210 @@ int FIRFILT(_execute_one)(FIRFILT() _q,
 //  _x      : pointer to input array [size: _n x 1]
 //  _n      : number of input, output samples
 //  _y      : pointer to output array [size: _n x 1]
+static inline void FIRFILT(_convolve_4x)(const TC * restrict _h_rev,
+                                         unsigned int        _h_len,
+                                         const TI * restrict _xb,
+                                         TO * restrict       _yp,
+                                         unsigned int        _m,
+                                         TC                  _scale)
+{
+    unsigned int j = 0, k;
+    unsigned int m4 = _m & ~3u;
+#if TC_COMPLEX==0 && TI_COMPLEX==0
+    const float * restrict hr = (const float *)_h_rev;
+    const float * restrict xb = (const float *)_xb;
+    float * restrict yp = (float *)_yp;
+    const float sc = _scale;
+    for (; j < m4; j += 4) {
+        float a0 = 0.0f, a1 = 0.0f, a2 = 0.0f, a3 = 0.0f;
+        const float * restrict xj = xb + j;
+        for (k = 0; k < _h_len; k++) {
+            float hk = hr[k];
+            a0 += hk * xj[k + 0];
+            a1 += hk * xj[k + 1];
+            a2 += hk * xj[k + 2];
+            a3 += hk * xj[k + 3];
+        }
+        yp[j + 0] = a0 * sc;
+        yp[j + 1] = a1 * sc;
+        yp[j + 2] = a2 * sc;
+        yp[j + 3] = a3 * sc;
+    }
+    for (; j < _m; j++) {
+        float a0 = 0.0f;
+        const float * restrict xj = xb + j;
+        for (k = 0; k < _h_len; k++)
+            a0 += hr[k] * xj[k];
+        yp[j] = a0 * sc;
+    }
+#elif TC_COMPLEX==0 && TI_COMPLEX==1
+    const float * restrict hr = (const float *)_h_rev;
+    const float * restrict xb = (const float *)_xb;
+    float * restrict yp = (float *)_yp;
+    const float sc = _scale;
+    for (; j < m4; j += 4) {
+        float r0 = 0.0f, i0 = 0.0f, r1 = 0.0f, i1 = 0.0f;
+        float r2 = 0.0f, i2 = 0.0f, r3 = 0.0f, i3 = 0.0f;
+        const float * restrict xj = xb + 2 * j;
+        for (k = 0; k < _h_len; k++) {
+            float hk = hr[k];
+            const float * xk = xj + 2 * k;
+            r0 += hk * xk[0]; i0 += hk * xk[1];
+            r1 += hk * xk[2]; i1 += hk * xk[3];
+            r2 += hk * xk[4]; i2 += hk * xk[5];
+            r3 += hk * xk[6]; i3 += hk * xk[7];
+        }
+        yp[2*(j + 0) + 0] = r0 * sc; yp[2*(j + 0) + 1] = i0 * sc;
+        yp[2*(j + 1) + 0] = r1 * sc; yp[2*(j + 1) + 1] = i1 * sc;
+        yp[2*(j + 2) + 0] = r2 * sc; yp[2*(j + 2) + 1] = i2 * sc;
+        yp[2*(j + 3) + 0] = r3 * sc; yp[2*(j + 3) + 1] = i3 * sc;
+    }
+    for (; j < _m; j++) {
+        float r0 = 0.0f, i0 = 0.0f;
+        const float * restrict xj = xb + 2 * j;
+        for (k = 0; k < _h_len; k++) {
+            float hk = hr[k];
+            r0 += hk * xj[2*k + 0];
+            i0 += hk * xj[2*k + 1];
+        }
+        yp[2*j + 0] = r0 * sc;
+        yp[2*j + 1] = i0 * sc;
+    }
+#else
+    const float * restrict hc = (const float *)_h_rev;
+    const float * restrict xb = (const float *)_xb;
+    float * restrict yp = (float *)_yp;
+    const float sr = crealf(_scale), si = cimagf(_scale);
+    for (; j < m4; j += 4) {
+        float r0 = 0.0f, i0 = 0.0f, r1 = 0.0f, i1 = 0.0f;
+        float r2 = 0.0f, i2 = 0.0f, r3 = 0.0f, i3 = 0.0f;
+        const float * restrict xj = xb + 2 * j;
+        for (k = 0; k < _h_len; k++) {
+            float hkr = hc[2*k + 0];
+            float hki = hc[2*k + 1];
+            const float * xk = xj + 2 * k;
+            r0 += hkr * xk[0] - hki * xk[1]; i0 += hkr * xk[1] + hki * xk[0];
+            r1 += hkr * xk[2] - hki * xk[3]; i1 += hkr * xk[3] + hki * xk[2];
+            r2 += hkr * xk[4] - hki * xk[5]; i2 += hkr * xk[5] + hki * xk[4];
+            r3 += hkr * xk[6] - hki * xk[7]; i3 += hkr * xk[7] + hki * xk[6];
+        }
+        yp[2*(j+0)+0] = r0*sr - i0*si; yp[2*(j+0)+1] = r0*si + i0*sr;
+        yp[2*(j+1)+0] = r1*sr - i1*si; yp[2*(j+1)+1] = r1*si + i1*sr;
+        yp[2*(j+2)+0] = r2*sr - i2*si; yp[2*(j+2)+1] = r2*si + i2*sr;
+        yp[2*(j+3)+0] = r3*sr - i3*si; yp[2*(j+3)+1] = r3*si + i3*sr;
+    }
+    for (; j < _m; j++) {
+        float r0 = 0.0f, i0 = 0.0f;
+        const float * restrict xj = xb + 2 * j;
+        for (k = 0; k < _h_len; k++) {
+            float hkr = hc[2*k + 0], hki = hc[2*k + 1];
+            float xr = xj[2*k + 0], xi = xj[2*k + 1];
+            r0 += hkr * xr - hki * xi;
+            i0 += hkr * xi + hki * xr;
+        }
+        yp[2*j+0] = r0*sr - i0*si;
+        yp[2*j+1] = r0*si + i0*sr;
+    }
+#endif
+}
+
+static inline void FIRFILT(_convolve_dp)(DOTPROD()    _dp,
+                                         TI *         _xb,
+                                         TO *         _yp,
+                                         unsigned int _m,
+                                         TC           _scale)
+{
+    unsigned int j;
+    for (j = 0; j < _m; j++) {
+        TO y;
+        DOTPROD(_execute)(_dp, _xb + j, &y);
+        _yp[j] = y * _scale;
+    }
+}
+
 int FIRFILT(_execute_block)(FIRFILT()    _q,
                             TI *         _x,
                             unsigned int _n,
                             TO *         _y)
 {
+    if (_n == 0)
+        return LIQUID_OK;
+
+#if LIQUID_FIRFILT_USE_WINDOW
+    const unsigned int h_len = _q->h_len;
+    const int non_overlapping =
+        ((const char *)_y >= (const char *)(_x + _n)) ||
+        ((const char *)(_y + _n) <= (const char *)_x);
+
+    if (_n >= 4 && _q->use_convolve_4x) {
+        TC h_rev[256];
+        unsigned int k;
+        for (k = 0; k < h_len; k++)
+            h_rev[k] = _q->h[h_len - 1 - k];
+
+        if (non_overlapping && _n >= h_len) {
+            if (h_len > 1) {
+                TI edge[512];
+                TI * r;
+                WINDOW(_read)(_q->w, &r);
+                memcpy(edge, r + 1, (h_len - 1) * sizeof(TI));
+                memcpy(edge + (h_len - 1), _x, (h_len - 1) * sizeof(TI));
+                FIRFILT(_convolve_4x)(h_rev, h_len, edge, _y, h_len - 1, _q->scale);
+            }
+            FIRFILT(_convolve_4x)(h_rev, h_len, _x, _y + (h_len - 1), _n - (h_len - 1), _q->scale);
+            WINDOW(_write)(_q->w, _x + (_n - h_len), h_len);
+            return LIQUID_OK;
+        }
+
+        // Chunked scratch-buffer path (safe for in-place _x == _y or _n < h_len)
+        enum { FIR_BLOCK_CHUNK = 256 };
+        TI buf[256 + FIR_BLOCK_CHUNK];
+        TI * r;
+        WINDOW(_read)(_q->w, &r);
+        if (h_len > 1)
+            memcpy(buf, r + 1, (h_len - 1) * sizeof(TI));
+
+        unsigned int pos = 0;
+        unsigned int last_m = 0;
+        while (pos < _n) {
+            unsigned int m = _n - pos;
+            if (m > FIR_BLOCK_CHUNK)
+                m = FIR_BLOCK_CHUNK;
+            memcpy(buf + (h_len - 1), _x + pos, m * sizeof(TI));
+            FIRFILT(_convolve_4x)(h_rev, h_len, buf, _y + pos, m, _q->scale);
+            pos += m;
+            last_m = m;
+            if (pos < _n && h_len > 1)
+                memmove(buf, buf + m, (h_len - 1) * sizeof(TI));
+        }
+        WINDOW(_write)(_q->w, buf + (last_m - 1), h_len);
+        return LIQUID_OK;
+    }
+
+    // Zero-copy contiguous dotprod path for long SIMD filters
+    if (non_overlapping && _n >= h_len) {
+        unsigned int i;
+        if (h_len > 1) {
+            if (h_len <= 256) {
+                TI edge[512];
+                TI * r;
+                WINDOW(_read)(_q->w, &r);
+                memcpy(edge, r + 1, (h_len - 1) * sizeof(TI));
+                memcpy(edge + (h_len - 1), _x, (h_len - 1) * sizeof(TI));
+                FIRFILT(_convolve_dp)(_q->dp, edge, _y, h_len - 1, _q->scale);
+            } else {
+                for (i = 0; i < h_len - 1; i++) {
+                    FIRFILT(_push)(_q, _x[i]);
+                    FIRFILT(_execute)(_q, &_y[i]);
+                }
+            }
+        }
+        FIRFILT(_convolve_dp)(_q->dp, _x, _y + (h_len - 1), _n - (h_len - 1), _q->scale);
+        WINDOW(_write)(_q->w, _x + (_n - h_len), h_len);
+        return LIQUID_OK;
+    }
+#endif
+
     unsigned int i;
     for (i=0; i<_n; i++) {
         // push sample into filter
