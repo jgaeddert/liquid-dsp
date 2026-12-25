@@ -224,27 +224,25 @@ unsigned int liquid_primitive_root_prime(unsigned int _n)
 // Euler's totient function
 unsigned int liquid_totient(unsigned int _n)
 {
-    // find unique prime factors
-    unsigned int t = _n;    // totient
-    unsigned int n = _n;
-    unsigned int p = 0;     // last unique prime factor
-    unsigned int k;
-    do {
-        for (k=2; k<=n; k++) {
-            if ( (n%k)==0 ) {
-                n /= k;
+    unsigned int t = 1;     // totient
+    unsigned int n = _n;    // remaining cofactor
+    unsigned int p;
 
-                if (p != k) {
-                    // factor is unique
-                    t *= k-1;
-                    t /= k;
-                }
+    if (_n == 0)
+        return 0;
 
-                p = k;
-                break;
+    for (p=2; p <= n/p; p++) {
+        if ( (n%p)==0 ) {
+            n /= p;
+            t *= p-1;
+            while ( (n%p)==0 ) {
+                n /= p;
+                t *= p;
             }
         }
-    } while (n > 1);
+    }
+    if (n > 1)
+        t *= n-1;
 
     return t;
 }
