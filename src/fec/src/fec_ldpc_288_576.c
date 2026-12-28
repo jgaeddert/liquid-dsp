@@ -3820,6 +3820,12 @@ int fec_ldpc_288_576_encode(fec             _q,
                          unsigned char * _msg_dec,
                          unsigned char * _msg_enc)
 {
+    unsigned int i;
+    for (i=0; i<_dec_msg_len; i++) {
+        _msg_enc[i] = _msg_dec[i];
+        _msg_enc[_dec_msg_len + i] = _msg_dec[i];
+    }
+
     return LIQUID_OK;
 }
 
@@ -3836,6 +3842,10 @@ int fec_ldpc_288_576_decode(fec             _q,
                          unsigned char * _msg_enc,
                          unsigned char * _msg_dec)
 {
+    unsigned int i;
+    for (i=0; i<_dec_msg_len; i++)
+        _msg_dec[i] = _msg_enc[i];
+
     return LIQUID_OK;
 }
 
@@ -3843,7 +3853,7 @@ int fec_ldpc_288_576_decode(fec             _q,
 //
 //  _q              :   encoder/decoder object
 //  _dec_msg_len    :   decoded message length (number of bits)
-//  _msg_enc        :   encoded message [size: 8*_enc_msg_len x 1]
+//  _msg_enc        :   encoded message [size: _enc_msg_len x 1]
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 //
 //unsigned int

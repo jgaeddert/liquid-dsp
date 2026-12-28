@@ -106,6 +106,7 @@ extern struct liquid_autotest_s crc_config_s;
 // ./src/fec/tests/fec_autotest.c
 extern struct liquid_autotest_s fec_r3_s;
 extern struct liquid_autotest_s fec_r5_s;
+extern struct liquid_autotest_s fec_ldpc_288_576_encode_decode_s;
 extern struct liquid_autotest_s fec_h74_s;
 extern struct liquid_autotest_s fec_h84_s;
 extern struct liquid_autotest_s fec_h128_s;
@@ -1604,6 +1605,7 @@ liquid_autotest liquid_autotest_registry[] =
     &crc_config_s,
     &fec_r3_s,
     &fec_r5_s,
+    &fec_ldpc_288_576_encode_decode_s,
     &fec_h74_s,
     &fec_h84_s,
     &fec_h128_s,

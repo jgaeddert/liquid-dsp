@@ -348,7 +348,8 @@ add_library(fec OBJECT
     src/fec/src/fec_secded7264.c
     src/fec/src/interleaver.c
     src/fec/src/packetizer.c
-    src/fec/src/sumproduct.c)
+    src/fec/src/sumproduct.c
+    src/fec/src/fec_ldpc_288_576.c)
 
 add_library(fft OBJECT
     src/fft/src/fftf.c

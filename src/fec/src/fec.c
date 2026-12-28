@@ -214,6 +214,7 @@ unsigned int fec_get_enc_msg_length(fec_scheme   _scheme,
     case LIQUID_FEC_NONE:           return _msg_len;
     case LIQUID_FEC_REP3:           return 3*_msg_len;
     case LIQUID_FEC_REP5:           return 5*_msg_len;
+    case LIQUID_FEC_LDPC_288_576:   return 2*_msg_len;
     case LIQUID_FEC_HAMMING74:      return fec_block_get_enc_msg_len(_msg_len,4,7);
     case LIQUID_FEC_HAMMING84:      return fec_block_get_enc_msg_len(_msg_len,4,8);
     case LIQUID_FEC_HAMMING128:     return fec_block_get_enc_msg_len(_msg_len,8,12);

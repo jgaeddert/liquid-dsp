@@ -624,7 +624,7 @@ int fec_ldpc_288_576_destroy(fec _q);
 // encode block of data using Ldpc(288,576) encoder
 //
 //  _q              :   encoder/decoder object
-//  _dec_msg_len    :   decoded message length (number of bits)
+//  _dec_msg_len    :   decoded message length (number of bytes)
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 //  _msg_enc        :   encoded message [size: ...]
 int fec_ldpc_288_576_encode(fec             _q,
@@ -635,7 +635,7 @@ int fec_ldpc_288_576_encode(fec             _q,
 // decode block of data using Ldpc(288,576) decoder
 //
 //  _q              :   encoder/decoder object
-//  _dec_msg_len    :   decoded message length (number of bits)
+//  _dec_msg_len    :   decoded message length (number of bytes)
 //  _msg_enc        :   encoded message [size: ...]
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 int fec_ldpc_288_576_decode(fec             _q,
@@ -646,8 +646,8 @@ int fec_ldpc_288_576_decode(fec             _q,
 // decode block of data using Ldpc(288,576) soft decoder
 //
 //  _q              :   encoder/decoder object
-//  _dec_msg_len    :   decoded message length (number of bits)
-//  _msg_enc        :   encoded message [size: 8*_enc_msg_len x 1]
+//  _dec_msg_len    :   decoded message length (number of bytes)
+//  _msg_enc        :   encoded message [size: _enc_msg_len x 1]
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 int fec_ldpc_288_576_decode_soft(fec             _q,
                                  unsigned int    _dec_msg_len,
