@@ -3820,11 +3820,34 @@ int fec_ldpc_288_576_encode(fec             _q,
                          unsigned char * _msg_dec,
                          unsigned char * _msg_enc)
 {
-    unsigned int i;
-    for (i=0; i<_dec_msg_len; i++) {
-        _msg_enc[i] = _msg_dec[i];
-        _msg_enc[_dec_msg_len + i] = _msg_dec[i];
+    unsigned int generator_columns_bytes = sizeof(ldpc_288_288_enc_gentab[0]);
+    unsigned int generator_columns_bits = 8*generator_columns_bytes;
+    unsigned int parity_bits = sizeof(ldpc_288_288_enc_gentab) /
+                               sizeof(ldpc_288_288_enc_gentab[0]);
+    unsigned int parity_bytes = (parity_bits + 7) / 8;
+    if (_dec_msg_len != generator_columns_bytes) {
+        return liquid_error(LIQUID_EIRANGE,
+                            "fec_ldpc_288_576_encode(), input length must be %u bytes",
+                            generator_columns_bytes);
     }
+
+    unsigned int i, j;
+    for (i=0; i<parity_bytes; i++)
+        _msg_enc[i] = 0;
+
+    for (i=0; i<parity_bits; i++) {
+        unsigned int parity = 0;
+        for (j=0; j<generator_columns_bits; j++) {
+            unsigned int msg_bit = (_msg_dec[j/8] >> (7 - j%8)) & 0x01;
+            unsigned int g_bit = (ldpc_288_288_enc_gentab[i][j/8] >> (7 - j%8)) & 0x01;
+            parity ^= msg_bit & g_bit;
+        }
+
+        _msg_enc[i/8] |= (unsigned char)(parity << (7 - i%8));
+    }
+
+    for (i=0; i<parity_bytes; i++)
+        _msg_enc[parity_bytes + i] = _msg_dec[i];
 
     return LIQUID_OK;
 }
@@ -3842,6 +3865,18 @@ int fec_ldpc_288_576_decode(fec             _q,
                          unsigned char * _msg_enc,
                          unsigned char * _msg_dec)
 {
+    unsigned int parity_bits = sizeof(ldpc_288_288_enc_gentab) /
+                               sizeof(ldpc_288_288_enc_gentab[0]);
+    unsigned int parity_bytes = (parity_bits + 7) / 8;
+    unsigned int encoded_msg_bytes = parity_bytes + _dec_msg_len;
+    unsigned int h_columns_bytes = sizeof(ldpc_288_576_dec_gentab[0]);
+    if (h_columns_bytes != encoded_msg_bytes) {
+        return liquid_error(LIQUID_EIRANGE,
+                            "fec_ldpc_288_576_decode(), H matrix width (%u bytes) does not match encoded message length (%u bytes)",
+                            h_columns_bytes,
+                            encoded_msg_bytes);
+    }
+
     unsigned int i;
     for (i=0; i<_dec_msg_len; i++)
         _msg_dec[i] = _msg_enc[i];
