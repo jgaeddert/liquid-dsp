@@ -73,7 +73,7 @@ void testbench_fec_codec(liquid_autotest __q__, fec_scheme _fs, unsigned int _n,
     fec_encode(q,_n,msg,msg_enc);
 
     // channel: add single error
-    // The current LDPC decoder only reads the first half, so leave it uncorrupted.
+    // The current LDPC decoder does not correct errors, so leave it uncorrupted.
     if (_fs != LIQUID_FEC_LDPC_288_576)
         msg_enc[0] ^= 0x01;
 

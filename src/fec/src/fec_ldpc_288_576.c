@@ -3812,7 +3812,7 @@ int fec_ldpc_288_576_destroy(fec _q)
 // encode block of data using Ldpc(288,576) encoder
 //
 //  _q              :   encoder/decoder object
-//  _dec_msg_len    :   decoded message length (number of bits)
+//  _dec_msg_len    :   decoded message length (number of bytes)
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 //  _msg_enc        :   encoded message [size: ...]
 int fec_ldpc_288_576_encode(fec             _q,
@@ -3832,8 +3832,11 @@ int fec_ldpc_288_576_encode(fec             _q,
     }
 
     unsigned int i, j;
+    for (i=0; i<generator_columns_bytes; i++)
+        _msg_enc[i] = _msg_dec[i];
+
     for (i=0; i<parity_bytes; i++)
-        _msg_enc[i] = 0;
+        _msg_enc[generator_columns_bytes + i] = 0;
 
     for (i=0; i<parity_bits; i++) {
         unsigned int parity = 0;
@@ -3843,11 +3846,9 @@ int fec_ldpc_288_576_encode(fec             _q,
             parity ^= msg_bit & g_bit;
         }
 
-        _msg_enc[i/8] |= (unsigned char)(parity << (7 - i%8));
+        _msg_enc[generator_columns_bytes + i/8] |=
+            (unsigned char)(parity << (7 - i%8));
     }
-
-    for (i=0; i<parity_bytes; i++)
-        _msg_enc[parity_bytes + i] = _msg_dec[i];
 
     return LIQUID_OK;
 }
@@ -3855,7 +3856,7 @@ int fec_ldpc_288_576_encode(fec             _q,
 // decode block of data using Ldpc(288,576) decoder
 //
 //  _q              :   encoder/decoder object
-//  _dec_msg_len    :   decoded message length (number of bits)
+//  _dec_msg_len    :   decoded message length (number of bytes)
 //  _msg_enc        :   encoded message [size: ...]
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 //
@@ -3887,7 +3888,7 @@ int fec_ldpc_288_576_decode(fec             _q,
 // decode block of data using Ldpc(288,576) soft decoder
 //
 //  _q              :   encoder/decoder object
-//  _dec_msg_len    :   decoded message length (number of bits)
+//  _dec_msg_len    :   decoded message length (number of bytes)
 //  _msg_enc        :   encoded message [size: _enc_msg_len x 1]
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 //
