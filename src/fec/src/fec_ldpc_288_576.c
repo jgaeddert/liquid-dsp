@@ -25,6 +25,8 @@
 // 1/2-rate (288,576) LDPC code - Low Density Parity Check Code
 
 #include <stdint.h>
+#include <float.h>
+#include <string.h>
 
 #include "liquid.internal.h"
 
@@ -3861,6 +3863,7 @@ int fec_ldpc_288_576_encode(fec             _q,
 //  _msg_dec        :   decoded message [size: _dec_msg_len x 1]
 //
 //unsigned int
+
 int fec_ldpc_288_576_decode(fec             _q,
                          unsigned int    _dec_msg_len,
                          unsigned char * _msg_enc,
@@ -3878,9 +3881,103 @@ int fec_ldpc_288_576_decode(fec             _q,
                             encoded_msg_bytes);
     }
 
+    unsigned char soft_bits[8 * sizeof(ldpc_288_576_dec_gentab[0])];
     unsigned int i;
-    for (i=0; i<_dec_msg_len; i++)
-        _msg_dec[i] = _msg_enc[i];
+    for (i=0; i<8*encoded_msg_bytes; i++) {
+        unsigned int encoded_bit = i < parity_bits ?
+                                   8*_dec_msg_len + i :
+                                   i - parity_bits;
+        soft_bits[i] = (_msg_enc[encoded_bit/8] &
+                        (0x80 >> (encoded_bit%8))) ? 255 : 0;
+    }
+
+
+
+    // The LDPC Min-Sum decoding
+    unsigned int num_checks = sizeof(ldpc_288_576_dec_gentab) /
+                              sizeof(ldpc_288_576_dec_gentab[0]);
+    unsigned int num_bits = 8 * sizeof(ldpc_288_576_dec_gentab[0]);
+    size_t message_count = (size_t)num_checks * num_bits;
+    double *q_messages = (double *)calloc(message_count, sizeof(double));
+    double *r_messages = (double *)calloc(message_count, sizeof(double));
+    if (q_messages == NULL || r_messages == NULL) {
+        free(q_messages);
+        free(r_messages);
+        return liquid_error(LIQUID_EIMEM,
+                            "fec_ldpc_288_576_decode(), could not allocate decoder messages");
+    }
+
+    double channel[576];
+    double posterior[576];
+    unsigned int col, row;
+    for (col=0; col<num_bits; col++)
+        channel[col] = 127.5 - soft_bits[col];
+
+    // Initialize variable-to-check messages with channel information.
+    for (row=0; row<num_checks; row++) {
+        for (col=0; col<num_bits; col++) {
+            if (ldpc_288_576_dec_gentab[row][col/8] & (0x80 >> (col%8)))
+                q_messages[(size_t)row*num_bits + col] = channel[col];
+        }
+    }
+
+    unsigned int iteration;
+    for (iteration=0; iteration<15; iteration++) {
+        // Check-node update: each outgoing message excludes its destination bit.
+        for (row=0; row<num_checks; row++) {
+            for (col=0; col<num_bits; col++) {
+                if (!(ldpc_288_576_dec_gentab[row][col/8] & (0x80 >> (col%8))))
+                    continue;
+
+                double min_magnitude = DBL_MAX;
+                double sign = 1.0;
+                unsigned int has_other = 0;
+                unsigned int other_col;
+                for (other_col=0; other_col<num_bits; other_col++) {
+                    if (other_col == col ||
+                        !(ldpc_288_576_dec_gentab[row][other_col/8] &
+                          (0x80 >> (other_col%8))))
+                        continue;
+
+                    double value = q_messages[(size_t)row*num_bits + other_col];
+                    if (value < 0)
+                        sign = -sign;
+                    double magnitude = value < 0 ? -value : value;
+                    if (magnitude < min_magnitude)
+                        min_magnitude = magnitude;
+                    has_other = 1;
+                }
+
+                r_messages[(size_t)row*num_bits + col] =
+                    has_other ? sign * min_magnitude : 0.0;
+            }
+        }
+
+        // Variable-node update and posterior hard decision.
+        for (col=0; col<num_bits; col++) {
+            double value = channel[col];
+            for (row=0; row<num_checks; row++) {
+                if (ldpc_288_576_dec_gentab[row][col/8] & (0x80 >> (col%8)))
+                    value += r_messages[(size_t)row*num_bits + col];
+            }
+            posterior[col] = value;
+
+            for (row=0; row<num_checks; row++) {
+                if (ldpc_288_576_dec_gentab[row][col/8] & (0x80 >> (col%8)))
+                    q_messages[(size_t)row*num_bits + col] =
+                        value - r_messages[(size_t)row*num_bits + col];
+            }
+        }
+    }
+
+    memset(_msg_dec, 0, _dec_msg_len);
+    for (col=0; col<8*_dec_msg_len; col++) {
+        if (posterior[parity_bits + col] < 0)
+            _msg_dec[col/8] |= (unsigned char)(0x80 >> (col%8));
+    }
+
+    free(q_messages);
+    free(r_messages);
 
     return LIQUID_OK;
 }
