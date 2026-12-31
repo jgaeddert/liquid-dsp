@@ -73,7 +73,7 @@ void testbench_fec_codec(liquid_autotest __q__, fec_scheme _fs, unsigned int _n,
     fec_encode(q,_n,msg,msg_enc);
 
     // channel: add single error
-    msg_enc[0] ^= 0x01;
+     msg_enc[0] ^= 0x01;
 
     // decode message
     fec_decode(q,_n,msg_enc,msg_dec);
@@ -99,6 +99,11 @@ LIQUID_AUTOTEST(fec_r5,
     "test repeat/5 codec",
     "fec,repeat",0.1)
 { testbench_fec_codec(__q__, LIQUID_FEC_REP5,          64, NULL); }
+
+LIQUID_AUTOTEST(fec_ldpc_288_576_encode_decode,
+    "test LDPC(288,576) encoder and decoder",
+    "fec,ldpc",0.1)
+{ testbench_fec_codec(__q__, LIQUID_FEC_LDPC_288_576, 36, NULL); }
 
 // Hamming block codes
 LIQUID_AUTOTEST(fec_h74,

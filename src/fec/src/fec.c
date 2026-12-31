@@ -61,7 +61,8 @@ const char * fec_scheme_str[LIQUID_FEC_NUM_SCHEMES][2] = {
     {"v29p56",      "convolutional r5/6 K=9 (punctured)"},
     {"v29p67",      "convolutional r6/7 K=9 (punctured)"},
     {"v29p78",      "convolutional r7/8 K=9 (punctured)"},
-    {"rs8",         "Reed-Solomon, 223/255"}
+    {"rs8",         "Reed-Solomon, 223/255"},
+    {"ldpc288576",  "LDPC(288,576)"}
 };
 
 // Print compact list of existing and available fec schemes
@@ -213,6 +214,7 @@ unsigned int fec_get_enc_msg_length(fec_scheme   _scheme,
     case LIQUID_FEC_NONE:           return _msg_len;
     case LIQUID_FEC_REP3:           return 3*_msg_len;
     case LIQUID_FEC_REP5:           return 5*_msg_len;
+    case LIQUID_FEC_LDPC_288_576:   return 2*_msg_len;
     case LIQUID_FEC_HAMMING74:      return fec_block_get_enc_msg_len(_msg_len,4,7);
     case LIQUID_FEC_HAMMING84:      return fec_block_get_enc_msg_len(_msg_len,4,8);
     case LIQUID_FEC_HAMMING128:     return fec_block_get_enc_msg_len(_msg_len,8,12);
@@ -411,6 +413,7 @@ float fec_get_rate(fec_scheme _scheme)
     case LIQUID_FEC_SECDED2216:     return 2./3.;   // ultimately 16/22 ~ 0.72727
     case LIQUID_FEC_SECDED3932:     return 4./5.;   // ultimately 32/39 ~ 0.82051
     case LIQUID_FEC_SECDED7264:     return 8./9.;
+    case LIQUID_FEC_LDPC_288_576:   return 1./2.;
 
     // convolutional codes
 #if LIBFEC_ENABLED
@@ -487,6 +490,9 @@ fec fec_create(fec_scheme _scheme, void *_opts)
     case LIQUID_FEC_SECDED2216: return fec_secded2216_create(_opts);
     case LIQUID_FEC_SECDED3932: return fec_secded3932_create(_opts);
     case LIQUID_FEC_SECDED7264: return fec_secded7264_create(_opts);
+
+    // LDPC
+    case LIQUID_FEC_LDPC_288_576: return fec_ldpc_288_576_create(_opts);
 
     // convolutional codes
 #if LIBFEC_ENABLED
@@ -597,6 +603,9 @@ int fec_destroy(fec _q)
     case LIQUID_FEC_SECDED2216: return fec_secded2216_destroy(_q);
     case LIQUID_FEC_SECDED3932: return fec_secded3932_destroy(_q);
     case LIQUID_FEC_SECDED7264: return fec_secded7264_destroy(_q);
+
+    // LDPC
+    case LIQUID_FEC_LDPC_288_576: return fec_ldpc_288_576_destroy(_q);
 
     // convolutional codes
 #if LIBFEC_ENABLED
