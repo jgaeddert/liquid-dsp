@@ -556,6 +556,9 @@ extern struct liquid_autotest_s iirfilt_dcblock_s;
 extern struct liquid_autotest_s iirfilt_copy_tf_s;
 extern struct liquid_autotest_s iirfilt_copy_sos_s;
 extern struct liquid_autotest_s iirfilt_config_s;
+extern struct liquid_autotest_s iirfilt_sos_block_parity_s;
+extern struct liquid_autotest_s iirfilt_sos_block_aliasing_s;
+extern struct liquid_autotest_s iirfilt_sos_a0_norm_s;
 // ./src/filter/tests/iirfilt_xxxf_autotest.c
 extern struct liquid_autotest_s iirfilt_rrrf_h3x64_s;
 extern struct liquid_autotest_s iirfilt_rrrf_h5x64_s;
@@ -2008,6 +2011,9 @@ liquid_autotest liquid_autotest_registry[] =
     &iirfilt_copy_tf_s,
     &iirfilt_copy_sos_s,
     &iirfilt_config_s,
+    &iirfilt_sos_block_parity_s,
+    &iirfilt_sos_block_aliasing_s,
+    &iirfilt_sos_a0_norm_s,
     &iirfilt_rrrf_h3x64_s,
     &iirfilt_rrrf_h5x64_s,
     &iirfilt_rrrf_h7x64_s,
