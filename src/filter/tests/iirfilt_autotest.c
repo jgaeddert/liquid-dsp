@@ -183,3 +183,189 @@ LIQUID_AUTOTEST(iirfilt_config,"test errors and invalid configuration", "filter,
     _liquid_error_downgrade_disable();
 }
 
+LIQUID_AUTOTEST(iirfilt_sos_block_parity,"IIR SOS execute_block parity across types, orders, lengths and scale","filter,iirfilt",0.1)
+{
+    const unsigned int orders[]  = {2, 4, 6, 8, 10, 16};
+    const unsigned int lengths[] = {0, 1, 2, 3, 4, 5, 7, 16, 511, 512, 513, 1025};
+    const unsigned int n_orders  = sizeof(orders)  / sizeof(orders[0]);
+    const unsigned int n_lengths = sizeof(lengths) / sizeof(lengths[0]);
+    const unsigned int max_n     = 1025;
+    const unsigned int tail_n    = 8;
+    const float        tol       = 1e-5f;
+
+    float         xr[max_n + tail_n], yr_ref[max_n + tail_n], yr_blk[max_n + tail_n];
+    float complex xc[max_n + tail_n], yc_ref[max_n + tail_n], yc_blk[max_n + tail_n];
+
+    unsigned int i;
+    for (i = 0; i < max_n + tail_n; i++) {
+        xr[i] = sinf(0.17f * i) + 0.35f * cosf(0.41f * i);
+        xc[i] = sinf(0.13f * i) + _Complex_I * cosf(0.29f * i);
+    }
+
+    unsigned int oi, li;
+    for (oi = 0; oi < n_orders; oi++) {
+        unsigned int order = orders[oi];
+        for (li = 0; li < n_lengths; li++) {
+            unsigned int n = lengths[li];
+
+            // rrrf
+            iirfilt_rrrf qr_ref = iirfilt_rrrf_create_lowpass(order, 0.2f);
+            iirfilt_rrrf qr_blk = iirfilt_rrrf_create_lowpass(order, 0.2f);
+            iirfilt_rrrf_set_scale(qr_ref, 1.35f);
+            iirfilt_rrrf_set_scale(qr_blk, 1.35f);
+            for (i = 0; i < n; i++)
+                iirfilt_rrrf_execute(qr_ref, xr[i], &yr_ref[i]);
+            iirfilt_rrrf_execute_block(qr_blk, xr, n, yr_blk);
+            for (i = 0; i < n; i++)
+                LIQUID_CHECK_DELTA(yr_blk[i], yr_ref[i], tol);
+            // continuation samples verify final DF2 state writeback
+            for (i = 0; i < tail_n; i++) {
+                float a, b;
+                iirfilt_rrrf_execute(qr_ref, xr[n + i], &a);
+                iirfilt_rrrf_execute(qr_blk, xr[n + i], &b);
+                LIQUID_CHECK_DELTA(b, a, tol);
+            }
+            iirfilt_rrrf_destroy(qr_ref);
+            iirfilt_rrrf_destroy(qr_blk);
+
+            // crcf
+            iirfilt_crcf qc_ref = iirfilt_crcf_create_lowpass(order, 0.2f);
+            iirfilt_crcf qc_blk = iirfilt_crcf_create_lowpass(order, 0.2f);
+            iirfilt_crcf_set_scale(qc_ref, 0.75f);
+            iirfilt_crcf_set_scale(qc_blk, 0.75f);
+            for (i = 0; i < n; i++)
+                iirfilt_crcf_execute(qc_ref, xc[i], &yc_ref[i]);
+            iirfilt_crcf_execute_block(qc_blk, xc, n, yc_blk);
+            for (i = 0; i < n; i++) {
+                LIQUID_CHECK_DELTA(crealf(yc_blk[i]), crealf(yc_ref[i]), tol);
+                LIQUID_CHECK_DELTA(cimagf(yc_blk[i]), cimagf(yc_ref[i]), tol);
+            }
+            for (i = 0; i < tail_n; i++) {
+                float complex a, b;
+                iirfilt_crcf_execute(qc_ref, xc[n + i], &a);
+                iirfilt_crcf_execute(qc_blk, xc[n + i], &b);
+                LIQUID_CHECK_DELTA(crealf(b), crealf(a), tol);
+                LIQUID_CHECK_DELTA(cimagf(b), cimagf(a), tol);
+            }
+            iirfilt_crcf_destroy(qc_ref);
+            iirfilt_crcf_destroy(qc_blk);
+
+            // cccf (complex coefficients + complex scale)
+            iirfilt_cccf qcc_ref = iirfilt_cccf_create_lowpass(order, 0.2f);
+            iirfilt_cccf qcc_blk = iirfilt_cccf_create_lowpass(order, 0.2f);
+            iirfilt_cccf_set_scale(qcc_ref, 0.8f - 0.3f * _Complex_I);
+            iirfilt_cccf_set_scale(qcc_blk, 0.8f - 0.3f * _Complex_I);
+            for (i = 0; i < n; i++)
+                iirfilt_cccf_execute(qcc_ref, xc[i], &yc_ref[i]);
+            iirfilt_cccf_execute_block(qcc_blk, xc, n, yc_blk);
+            for (i = 0; i < n; i++) {
+                LIQUID_CHECK_DELTA(crealf(yc_blk[i]), crealf(yc_ref[i]), tol);
+                LIQUID_CHECK_DELTA(cimagf(yc_blk[i]), cimagf(yc_ref[i]), tol);
+            }
+            for (i = 0; i < tail_n; i++) {
+                float complex a, b;
+                iirfilt_cccf_execute(qcc_ref, xc[n + i], &a);
+                iirfilt_cccf_execute(qcc_blk, xc[n + i], &b);
+                LIQUID_CHECK_DELTA(crealf(b), crealf(a), tol);
+                LIQUID_CHECK_DELTA(cimagf(b), cimagf(a), tol);
+            }
+            iirfilt_cccf_destroy(qcc_ref);
+            iirfilt_cccf_destroy(qcc_blk);
+        }
+    }
+}
+
+LIQUID_AUTOTEST(iirfilt_sos_block_aliasing,"IIR SOS execute_block in-place, backward and forward overlap","filter,iirfilt",0.1)
+{
+    const unsigned int orders[]  = {4, 8, 10};
+    const unsigned int lengths[] = {1, 2, 3, 4, 5, 17, 515};
+    const unsigned int n_orders  = sizeof(orders)  / sizeof(orders[0]);
+    const unsigned int n_lengths = sizeof(lengths) / sizeof(lengths[0]);
+    const unsigned int max_n     = 515;
+    const unsigned int shift     = 3;
+    const float        tol       = 1e-5f;
+
+    float complex buf_ref[max_n + shift];
+    float complex buf_blk[max_n + shift];
+    float         rbuf_ref[max_n + shift];
+    float         rbuf_blk[max_n + shift];
+
+    unsigned int oi, li, i;
+    for (oi = 0; oi < n_orders; oi++) {
+        for (li = 0; li < n_lengths; li++) {
+            unsigned int n = lengths[li];
+            unsigned int mode;
+            for (mode = 0; mode < 3; mode++) {
+                // mode 0: in-place (y == x)
+                // mode 1: backward overlap (y < x)
+                // mode 2: forward overlap (x < y < x + n)
+                unsigned int x_off = (mode == 1) ? 1 : 0;
+                unsigned int y_off = (mode == 2) ? 1 : 0;
+
+                for (i = 0; i < n + shift; i++) {
+                    buf_ref[i] = buf_blk[i] = sinf(0.11f * i) + _Complex_I * cosf(0.19f * i);
+                    rbuf_ref[i] = rbuf_blk[i] = sinf(0.11f * i) + 0.25f * cosf(0.23f * i);
+                }
+
+                // crcf
+                iirfilt_crcf q_ref = iirfilt_crcf_create_lowpass(orders[oi], 0.2f);
+                iirfilt_crcf q_blk = iirfilt_crcf_create_lowpass(orders[oi], 0.2f);
+                iirfilt_crcf_set_scale(q_ref, 1.1f);
+                iirfilt_crcf_set_scale(q_blk, 1.1f);
+                for (i = 0; i < n; i++)
+                    iirfilt_crcf_execute(q_ref, buf_ref[x_off + i], &buf_ref[y_off + i]);
+                iirfilt_crcf_execute_block(q_blk, buf_blk + x_off, n, buf_blk + y_off);
+                for (i = 0; i < n; i++) {
+                    LIQUID_CHECK_DELTA(crealf(buf_blk[y_off + i]), crealf(buf_ref[y_off + i]), tol);
+                    LIQUID_CHECK_DELTA(cimagf(buf_blk[y_off + i]), cimagf(buf_ref[y_off + i]), tol);
+                }
+                iirfilt_crcf_destroy(q_ref);
+                iirfilt_crcf_destroy(q_blk);
+
+                // rrrf
+                iirfilt_rrrf qr_ref = iirfilt_rrrf_create_lowpass(orders[oi], 0.2f);
+                iirfilt_rrrf qr_blk = iirfilt_rrrf_create_lowpass(orders[oi], 0.2f);
+                for (i = 0; i < n; i++)
+                    iirfilt_rrrf_execute(qr_ref, rbuf_ref[x_off + i], &rbuf_ref[y_off + i]);
+                iirfilt_rrrf_execute_block(qr_blk, rbuf_blk + x_off, n, rbuf_blk + y_off);
+                for (i = 0; i < n; i++)
+                    LIQUID_CHECK_DELTA(rbuf_blk[y_off + i], rbuf_ref[y_off + i], tol);
+                iirfilt_rrrf_destroy(qr_ref);
+                iirfilt_rrrf_destroy(qr_blk);
+            }
+        }
+    }
+}
+
+LIQUID_AUTOTEST(iirfilt_sos_a0_norm,"IIR SOS create_sos normalization with non-unit a0","filter,iirfilt",0.1)
+{
+    const float tol = 1e-5f;
+    // Two second-order sections with non-unit a0 (2.5 and -1.5)
+    float B_scaled[6] = { 0.50f,  1.00f,  0.50f, -0.30f, -0.60f, -0.30f };
+    float A_scaled[6] = { 2.50f, -1.25f,  0.50f, -1.50f,  0.60f, -0.15f };
+    float B_norm[6]   = { 0.20f,  0.40f,  0.20f,  0.20f,  0.40f,  0.20f };
+    float A_norm[6]   = { 1.00f, -0.50f,  0.20f,  1.00f, -0.40f,  0.10f };
+
+    iirfilt_crcf q_scaled = iirfilt_crcf_create_sos(B_scaled, A_scaled, 2);
+    iirfilt_crcf q_norm   = iirfilt_crcf_create_sos(B_norm,   A_norm,   2);
+
+    const unsigned int n = 64;
+    float complex x[n], y_scaled[n], y_norm[n];
+    unsigned int i;
+    for (i = 0; i < n; i++)
+        x[i] = sinf(0.21f * i) + _Complex_I * cosf(0.13f * i);
+
+    iirfilt_crcf_execute_block(q_scaled, x, n, y_scaled);
+    iirfilt_crcf_execute_block(q_norm,   x, n, y_norm);
+    for (i = 0; i < n; i++) {
+        LIQUID_CHECK_DELTA(crealf(y_scaled[i]), crealf(y_norm[i]), tol);
+        LIQUID_CHECK_DELTA(cimagf(y_scaled[i]), cimagf(y_norm[i]), tol);
+    }
+
+    LIQUID_CHECK_DELTA(iirfilt_crcf_groupdelay(q_scaled, 0.1f),
+                       iirfilt_crcf_groupdelay(q_norm,   0.1f), tol);
+
+    iirfilt_crcf_destroy(q_scaled);
+    iirfilt_crcf_destroy(q_norm);
+}
+
